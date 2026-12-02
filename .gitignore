@@ -1,0 +1,27 @@
+# Ders kaynakları
+/ders_notlari/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Test ve kalite araçları
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Yerel veritabanı dosyaları
+*.db
+*.sqlite
+*.sqlite3
+
+# Gizli bilgiler
+.env
+
+# Editör ve işletim sistemi
+.vscode/
+.DS_Store
+Thumbs.db

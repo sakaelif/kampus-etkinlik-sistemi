@@ -1,0 +1,11 @@
+output-format = "concise"
+line-length = 88
+
+[lint]
+select = ["E", "W", "F", "B", "N", "SIM", "C90", "I", "D"]
+
+[lint.mccabe]
+max-complexity = 5
+
+[lint.pydocstyle]
+convention = "pep257"
