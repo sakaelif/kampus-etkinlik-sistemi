@@ -1,0 +1,48 @@
+name: Kalite Kontrolleri
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  kalite:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kaynakları al
+        uses: actions/checkout@v4
+
+      - name: Python 3.14 kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Bağımlılıkları kur
+        run: python -m pip install -r requirements.txt
+
+      - name: Bağımlılıkları doğrula
+        run: python -m pip check
+
+      - name: Testleri çalıştır
+        run: python -m pytest -v
+
+      - name: Satır ve dal kapsamını ölç
+        run: >-
+          python -m pytest
+          --cov=app --cov=config --cov=guvenlik --cov=veritabani --cov=zaman
+          --cov=moduller --cov-branch --cov-report=term-missing
+
+      - name: Ruff denetimi
+        run: python -m ruff check .
+
+      - name: Ruff biçim denetimi
+        run: python -m ruff format --check .
+
+      - name: Mypy denetimi
+        run: python -m mypy
+
+      - name: Docker imajını oluştur
+        run: docker build -t kampus-etkinlik-sistemi:test .

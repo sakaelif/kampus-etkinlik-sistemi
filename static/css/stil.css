@@ -1,0 +1,147 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 16px;
+  color: #172033;
+  background: #f4f7fb;
+  --ana-renk: #173b70;
+  --vurgu-renk: #245da8;
+  --basari-renk: #176b3a;
+  --hata-renk: #a32626;
+  --uyari-renk: #8a5a00;
+  --kenarlik: #cbd5e1;
+  --beyaz: #fff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+header,
+footer {
+  padding: 1rem max(1rem, calc((100% - 60rem) / 2));
+  background: var(--ana-renk);
+  color: var(--beyaz);
+}
+
+nav a {
+  color: var(--beyaz);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+main {
+  width: 100%;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 4rem 1rem;
+  flex: 1;
+}
+
+.tanitim {
+  max-width: 42rem;
+}
+
+.etiket {
+  color: var(--vurgu-renk);
+  font-weight: 700;
+}
+
+h1 {
+  margin: 0.5rem 0 1rem;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  line-height: 1.1;
+}
+
+p {
+  line-height: 1.7;
+}
+
+form,
+.kart {
+  padding: 1.25rem;
+  border: 1px solid var(--kenarlik);
+  border-radius: 0.75rem;
+  background: var(--beyaz);
+}
+
+label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+
+input,
+select,
+textarea,
+button {
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid var(--kenarlik);
+  border-radius: 0.4rem;
+  font: inherit;
+}
+
+button,
+.buton {
+  display: inline-block;
+  width: auto;
+  border-color: var(--ana-renk);
+  background: var(--ana-renk);
+  color: var(--beyaz);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--beyaz);
+}
+
+th,
+td {
+  padding: 0.75rem;
+  border: 1px solid var(--kenarlik);
+  text-align: left;
+}
+
+.mesaj {
+  padding: 0.75rem 1rem;
+  border-left: 0.3rem solid;
+  background: var(--beyaz);
+}
+
+.mesaj--basari {
+  border-color: var(--basari-renk);
+}
+
+.mesaj--hata {
+  border-color: var(--hata-renk);
+}
+
+.mesaj--uyari {
+  border-color: var(--uyari-renk);
+}
+
+footer p {
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  main {
+    padding-top: 2rem;
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+}

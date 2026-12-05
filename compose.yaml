@@ -1,0 +1,30 @@
+services:
+  uygulama:
+    build: .
+    ports:
+      - "127.0.0.1:${KAMPUS_PORT:-5000}:5000"
+    environment:
+      APP_ENV: development
+      FLASK_DEBUG: "1"
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY .env dosyasında tanımlanmalıdır}
+      VERITABANI: /app/data/kampus.db
+      TIMEZONE: ${TIMEZONE:-Europe/Istanbul}
+    command: python -m flask --app app run --debug --host=0.0.0.0 --port=5000
+    volumes:
+      - ./app.py:/app/app.py:ro
+      - ./config.py:/app/config.py:ro
+      - ./guvenlik.py:/app/guvenlik.py:ro
+      - ./veritabani.py:/app/veritabani.py:ro
+      - ./zaman.py:/app/zaman.py:ro
+      - ./schema.sql:/app/schema.sql:ro
+      - ./moduller:/app/moduller:ro
+      - ./templates:/app/templates:ro
+      - ./static:/app/static:ro
+      - ./tests:/app/tests:ro
+      - ./pytest.ini:/app/pytest.ini:ro
+      - ./mypy.ini:/app/mypy.ini:ro
+      - ./ruff.toml:/app/ruff.toml:ro
+      - kampus_verisi:/app/data
+
+volumes:
+  kampus_verisi:

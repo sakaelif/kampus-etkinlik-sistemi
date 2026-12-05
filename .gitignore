@@ -11,17 +11,41 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 .coverage
+.coverage.*
 htmlcov/
+reports/
+test-results/
+coverage.json
+coverage.xml
 
 # Yerel veritabanı dosyaları
 *.db
 *.sqlite
 *.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+/data/
 
 # Gizli bilgiler
 .env
+.env.*
+!.env.example
 
 # Editör ve işletim sistemi
 .vscode/
+.idea/
 .DS_Store
 Thumbs.db
+*.diff
+*.patch
+*-diff.txt
+*-diff*.txt
+*.tmp
+*.log
