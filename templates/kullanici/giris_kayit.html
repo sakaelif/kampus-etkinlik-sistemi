@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block baslik %}Giriş ve öğrenci kaydı | Kampüs Etkinlik Sistemi{% endblock %}
+
+{% block icerik %}
+<section class="kayit-alani" aria-labelledby="kayit-basligi">
+  <h1 id="kayit-basligi">Öğrenci kaydı</h1>
+  <p>Hesabınızı oluşturmak için tüm alanları doldurun.</p>
+
+  {% for kategori, mesaj in get_flashed_messages(with_categories=true) %}
+  <p class="mesaj mesaj--{{ kategori }}" role="status">{{ mesaj }}</p>
+  {% endfor %}
+  {% if hata %}
+  <p class="mesaj mesaj--hata" role="alert">{{ hata }}</p>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('kullanici.kayit') }}">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <p>
+      <label for="ad-soyad">Ad soyad</label>
+      <input id="ad-soyad" name="ad_soyad" type="text" autocomplete="name"
+             value="{{ form.get('ad_soyad', '') }}" required>
+    </p>
+    <p>
+      <label for="ogrenci-numarasi">Öğrenci numarası</label>
+      <input id="ogrenci-numarasi" name="ogrenci_numarasi" type="text"
+             value="{{ form.get('ogrenci_numarasi', '') }}" required>
+    </p>
+    <p>
+      <label for="eposta">E-posta</label>
+      <input id="eposta" name="eposta" type="email" autocomplete="email"
+             value="{{ form.get('eposta', '') }}" required>
+    </p>
+    <p>
+      <label for="parola">Parola</label>
+      <input id="parola" name="parola" type="password" autocomplete="new-password"
+             minlength="8" aria-describedby="parola-aciklamasi" required>
+      <span id="parola-aciklamasi">En az 8 karakter; yalnızca boşluklardan oluşamaz.</span>
+    </p>
+    <button type="submit">Kayıt ol</button>
+  </form>
+</section>
+<section class="kayit-alani" aria-labelledby="giris-basligi">
+  <h2 id="giris-basligi">Giriş</h2>
+  <p>Giriş özelliği henüz kullanıma açılmadı. Şu anda öğrenci kaydı oluşturabilirsiniz.</p>
+</section>
+{% endblock %}
