@@ -1,4 +1,4 @@
-"""Öğrenci kayıt ekranı ve güvenli hesap oluşturma işlemi."""
+"""Öğrenci kaydı, giriş ve güvenli oturum işlemleri."""
 
 import sqlite3
 
@@ -9,12 +9,18 @@ from flask import (
     redirect,
     render_template,
     request,
+    session,
     url_for,
 )
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.wrappers import Response
 
-from veritabani import _yonetici_girdilerini_dogrula, veritabani_baglantisi
+from guvenlik import csrf_token_uret
+from veritabani import (
+    _eposta_normalize_et,
+    _yonetici_girdilerini_dogrula,
+    veritabani_baglantisi,
+)
 from zaman import utc_simdi, veritabani_metnine
 
 kullanici = Blueprint("kullanici", __name__)
@@ -22,8 +28,55 @@ kullanici = Blueprint("kullanici", __name__)
 
 @kullanici.get("/giris")
 def giris_kayit() -> str:
-    """Ortak giriş ve kayıt sayfasının öğrenci kayıt bölümünü gösterir."""
+    """Ortak giriş ve öğrenci kayıt sayfasını gösterir."""
     return render_template("kullanici/giris_kayit.html", form={})
+
+
+@kullanici.post("/giris")
+def giris() -> Response | tuple[str, int]:
+    """Parolayı doğrular ve eski oturum verilerinden bağımsız giriş yapar."""
+    eposta = request.form.get("eposta", "")
+    kimlik = _giris_kimligini_dogrula(eposta, request.form.get("parola", ""))
+    if kimlik is None:
+        return render_template(
+            "kullanici/giris_kayit.html",
+            form={},
+            giris_eposta=eposta,
+            giris_hatasi="E-posta veya parola geçersiz.",
+        ), 400
+
+    session.clear()
+    session["kullanici_id"] = kimlik
+    csrf_token_uret()
+    flash("Başarıyla giriş yaptınız.", "basari")
+    return redirect(url_for("ana.ana_sayfa"))
+
+
+def _giris_kimligini_dogrula(eposta: str, parola: str) -> int | None:
+    """Normalize e-posta ve değiştirilmeyen paroladan doğrulanmış kimlik üretir."""
+    try:
+        temiz_eposta = _eposta_normalize_et(eposta)
+    except ValueError:
+        return None
+    if not parola:
+        return None
+    with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
+        kayit = baglanti.execute(
+            "SELECT id, parola_ozeti FROM kullanicilar WHERE eposta = ?",
+            (temiz_eposta,),
+        ).fetchone()
+    if kayit is None or not check_password_hash(kayit["parola_ozeti"], parola):
+        return None
+    kimlik: int = kayit["id"]
+    return kimlik
+
+
+@kullanici.post("/cikis")
+def cikis() -> Response:
+    """CSRF doğrulamasından sonra anonim dahil mevcut oturumu temizler."""
+    session.clear()
+    flash("Başarıyla çıkış yaptınız.", "basari")
+    return redirect(url_for("kullanici.giris_kayit"))
 
 
 @kullanici.post("/kayit")

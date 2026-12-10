@@ -64,8 +64,8 @@ def test_giris_sayfasi_kayit_formunu_gosterir(
     assert 'href="/static/css/stil.css"' in html
     assert 'name="viewport"' in html
     assert "<footer>" in html
-    assert "Giriş özelliği henüz kullanıma açılmadı." in html
-    assert 'action="/giris"' not in html
+    assert "Giriş özelliği henüz kullanıma açılmadı." not in html
+    assert '<form method="post" action="/giris">' in html
     assert _kayitlari_oku(test_veritabani) == []
     with istemci.session_transaction() as oturum:
         assert oturum[CSRF_OTURUM_ANAHTARI] in html

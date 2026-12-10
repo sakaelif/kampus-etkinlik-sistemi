@@ -141,10 +141,23 @@ footer p {
   overflow-wrap: anywhere;
 }
 
+.kayit-alani input {
+  padding-inline: 0.5rem;
+  min-width: 0;
+}
+
+.cikis-formu {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 nav {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem 1.5rem;
+  align-items: center;
 }
 
 @media (max-width: 40rem) {
