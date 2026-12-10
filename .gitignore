@@ -49,3 +49,6 @@ Thumbs.db
 *-diff*.txt
 *.tmp
 *.log
+
+# Kisisel gelistirme planlari ve agent talimatlari
+/gelistirme-plani/

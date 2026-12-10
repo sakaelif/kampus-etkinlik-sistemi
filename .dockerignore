@@ -39,3 +39,6 @@ Thumbs.db
 *.tmp
 reports/
 test-results/
+
+# Kisisel gelistirme dosyalari
+gelistirme-plani/

@@ -135,6 +135,35 @@ footer p {
   margin: 0;
 }
 
+.kayit-alani {
+  max-width: 36rem;
+  margin: 0 auto 2rem;
+  overflow-wrap: anywhere;
+}
+
+.kayit-alani input {
+  padding-inline: 0.5rem;
+  min-width: 0;
+}
+
+.cikis-formu {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+}
+
+.giris-baglantisi {
+  margin-inline-start: auto;
+}
+
 @media (max-width: 40rem) {
   main {
     padding-top: 2rem;

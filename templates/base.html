@@ -10,9 +10,25 @@
   <header>
     <nav aria-label="Ana menü">
       <a href="{{ url_for('ana.ana_sayfa') }}">Kampüs Etkinlik Sistemi</a>
+      {% if aktif_kullanici %}
+      <span>{{ aktif_kullanici.ad_soyad }} —
+        {% if aktif_kullanici.rol == 'yonetici' %}Yönetici
+        {% elif aktif_kullanici.sorumlu_yetkisi == 1 %}Öğrenci / Genel etkinlik sorumlusu
+        {% else %}Öğrenci{% endif %}
+      </span>
+      <form class="cikis-formu" method="post" action="{{ url_for('kullanici.cikis') }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Çıkış yap</button>
+      </form>
+      {% else %}
+      <a class="giris-baglantisi" href="{{ url_for('kullanici.giris_kayit') }}">Giriş yap</a>
+      {% endif %}
     </nav>
   </header>
   <main>
+    {% for kategori, mesaj in get_flashed_messages(with_categories=true) %}
+    <p class="mesaj mesaj--{{ kategori }}" role="status">{{ mesaj }}</p>
+    {% endfor %}
     {% block icerik %}{% endblock %}
   </main>
   <footer>
