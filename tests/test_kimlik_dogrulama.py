@@ -132,8 +132,9 @@ def test_bulunmayan_ve_silinmis_kullanici_anonime_doner(
     yanit = korunan_istemci.get("/test-korunan/oturum")
     assert yanit.status_code == 302
     assert yanit.headers["Location"] == "/giris"
-    assert "Giriş ve öğrenci kaydı</a>" in korunan_istemci.get("/").get_data(
-        as_text=True
+    assert (
+        'class="giris-baglantisi" href="/giris">Giriş yap</a>'
+        in korunan_istemci.get("/").get_data(as_text=True)
     )
 
 

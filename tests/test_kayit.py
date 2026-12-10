@@ -18,7 +18,7 @@ from zaman import utc_simdi, veritabani_metninden
 @pytest.fixture
 def kayit_formu(istemci: FlaskClient) -> dict[str, str]:
     """Gerçek kayıt sayfasından üretilen CSRF tokenıyla geçerli form hazırlar."""
-    html = istemci.get("/giris").get_data(as_text=True)
+    html = istemci.get("/giris?gorunum=kayit").get_data(as_text=True)
     eslesme = re.search(r'name="_csrf_token" value="([^"]+)"', html)
     assert eslesme is not None
     return {
@@ -43,7 +43,7 @@ def test_giris_sayfasi_kayit_formunu_gosterir(
     istemci: FlaskClient, test_veritabani: Path
 ) -> None:
     """GET'in ortak şablonu, doğru formu ve alan etiketlerini sunduğunu doğrular."""
-    yanit = istemci.get("/giris")
+    yanit = istemci.get("/giris?gorunum=kayit")
     html = yanit.get_data(as_text=True)
 
     assert yanit.status_code == 200
@@ -65,7 +65,8 @@ def test_giris_sayfasi_kayit_formunu_gosterir(
     assert 'name="viewport"' in html
     assert "<footer>" in html
     assert "Giriş özelliği henüz kullanıma açılmadı." not in html
-    assert '<form method="post" action="/giris">' in html
+    assert '<form method="post" action="/giris">' not in html
+    assert 'href="/giris"' in html
     assert _kayitlari_oku(test_veritabani) == []
     with istemci.session_transaction() as oturum:
         assert oturum[CSRF_OTURUM_ANAHTARI] in html
@@ -116,6 +117,8 @@ def test_yonlendirmede_basari_mesaji_gorunur_yenileme_kaydi_tekrarlamaz(
     assert yanit.status_code == 200
     assert yanit.history[0].status_code == 302
     assert "Öğrenci kaydınız başarıyla oluşturuldu." in yanit.get_data(as_text=True)
+    assert '<form method="post" action="/giris">' in yanit.get_data(as_text=True)
+    assert '<form method="post" action="/kayit">' not in yanit.get_data(as_text=True)
     assert "başarıyla oluşturuldu" not in istemci.get("/giris").get_data(as_text=True)
     assert len(_kayitlari_oku(test_veritabani)) == 1
 
@@ -142,6 +145,8 @@ def test_zorunlu_alanlar_reddedilir_mevcut_kayit_korunur(
 
     assert yanit.status_code == 400
     assert 'role="alert"' in yanit.get_data(as_text=True)
+    assert '<form method="post" action="/kayit">' in yanit.get_data(as_text=True)
+    assert '<form method="post" action="/giris">' not in yanit.get_data(as_text=True)
     assert _kayitlari_oku(test_veritabani) == once
 
 

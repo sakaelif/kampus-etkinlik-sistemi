@@ -30,24 +30,84 @@ def giris_formu(istemci: FlaskClient) -> dict[str, str]:
     }
 
 
-def test_iki_form_etiketleri_benzersiz_id_ve_csrf_ile_gosterilir(
+def test_formlar_ayri_gorunumlerde_etiket_ve_csrf_ile_gosterilir(
     istemci: FlaskClient,
 ) -> None:
-    """Giriş/kayıt formlarının ayrı ID, autocomplete ve ortak tokenını doğrular."""
+    """Giriş/kayıt görünümlerinin etiket, autocomplete ve CSRF alanlarını doğrular."""
     html = istemci.get("/giris").get_data(as_text=True)
-    kimlikler = re.findall(r'\bid="([^"]+)"', html)
+    kayit_html = istemci.get("/giris?gorunum=kayit").get_data(as_text=True)
+    kimlikler = re.findall(r'\bid="([^"]+)"', html + kayit_html)
     assert len(kimlikler) == len(set(kimlikler))
     assert '<form method="post" action="/giris">' in html
-    assert '<form method="post" action="/kayit">' in html
+    assert '<form method="post" action="/kayit">' not in html
+    assert '<form method="post" action="/kayit">' in kayit_html
+    assert '<form method="post" action="/giris">' not in kayit_html
     assert '<label for="giris-eposta">' in html
     assert '<label for="giris-parola">' in html
     assert 'autocomplete="username"' in html
     assert 'autocomplete="current-password"' in html
-    assert 'autocomplete="new-password"' in html
-    assert html.count('name="_csrf_token"') == 2
+    assert 'autocomplete="new-password"' in kayit_html
+    assert html.count('name="_csrf_token"') == 1
+    assert kayit_html.count('name="_csrf_token"') == 1
     assert "Giriş yap</button>" in html
     assert 'href="/giris"' in html
     assert 'action="/cikis"' not in html
+
+
+@pytest.mark.parametrize("ek", ["", "?gorunum=", "?gorunum=gecersiz", "?gorunum=KAYIT"])
+def test_varsayilan_ve_gecersiz_gorunum_yalniz_giris_gosterir(
+    istemci: FlaskClient, ek: str
+) -> None:
+    """Varsayılan ve tanımsız görünüm değerleri yalnızca giriş formunu açar."""
+    yanit = istemci.get("/giris" + ek)
+    html = yanit.get_data(as_text=True)
+    assert yanit.status_code == 200
+    assert '<form method="post" action="/giris">' in html
+    assert '<form method="post" action="/kayit">' not in html
+    assert "Hesabınız yok mu?" in html
+    assert 'href="/giris?gorunum=kayit">Hemen kayıt olun</a>' in html
+    nav = re.search(r"<nav[^>]*>(.*?)</nav>", html, re.DOTALL)
+    assert nav is not None
+    assert re.findall(r'href="([^"]+)"', nav.group(1))[-1] == "/giris"
+    assert 'class="giris-baglantisi" href="/giris">Giriş yap</a>' in nav.group(1)
+
+
+def test_giris_kayit_baglantilari_iki_yonde_calisir(istemci: FlaskClient) -> None:
+    """Gerçek bağlantıları izleyerek giriş→kayıt→giriş görünümünü doğrular."""
+    html = istemci.get("/giris").get_data(as_text=True)
+    baglanti = re.search(r'href="([^"]+)">Hemen kayıt olun</a>', html)
+    assert baglanti is not None
+    kayit = istemci.get(baglanti.group(1)).get_data(as_text=True)
+    assert '<form method="post" action="/kayit">' in kayit
+    assert '<form method="post" action="/giris">' not in kayit
+    assert "Zaten hesabınız var mı?" in kayit
+    geri = re.search(r'Zaten hesabınız var mı\? <a href="([^"]+)">Giriş yap</a>', kayit)
+    assert geri is not None
+    giris = istemci.get(geri.group(1)).get_data(as_text=True)
+    assert '<form method="post" action="/giris">' in giris
+    assert '<form method="post" action="/kayit">' not in giris
+
+
+@pytest.mark.parametrize(
+    "sayfa, hedef, mesaj",
+    [
+        ("/giris", "/giris", "E-posta veya parola geçersiz."),
+        ("/giris?gorunum=kayit", "/kayit", "Ad soyad boş olamaz."),
+    ],
+)
+def test_ayri_formlar_gercek_csrf_tokeniyla_korunur(
+    istemci: FlaskClient, sayfa: str, hedef: str, mesaj: str
+) -> None:
+    """İki görünümdeki token geçerlidir; tokensız POST ise formdan önce reddedilir."""
+    html = istemci.get(sayfa).get_data(as_text=True)
+    token = re.search(r'name="_csrf_token" value="([^"]+)"', html)
+    assert token is not None
+    eksik = istemci.post(hedef, data={})
+    assert eksik.status_code == 400
+    assert mesaj not in eksik.get_data(as_text=True)
+    yanit = istemci.post(hedef, data={"_csrf_token": token.group(1)})
+    assert yanit.status_code == 400
+    assert mesaj in yanit.get_data(as_text=True)
 
 
 @pytest.mark.parametrize(
@@ -80,7 +140,7 @@ def test_ogrenci_yonetici_ve_sorumlu_ayni_formdan_giris_yapar(
     assert gorunum in html
     assert '<form class="cikis-formu" method="post" action="/cikis">' in html
     assert 'name="_csrf_token"' in html
-    assert "Giriş ve öğrenci kaydı</a>" not in html
+    assert 'class="giris-baglantisi"' not in html
     assert giris_formu["parola"] not in html
     assert "Başarıyla giriş yaptınız." not in istemci.get("/").get_data(as_text=True)
 
@@ -158,6 +218,8 @@ def test_basarisiz_giris_genel_hata_verir_anonim_ve_veriler_korunur(
     html = yanit.get_data(as_text=True)
     assert yanit.status_code == 400
     assert html.count("E-posta veya parola geçersiz.") == 1
+    assert '<form method="post" action="/giris">' in html
+    assert '<form method="post" action="/kayit">' not in html
     assert "Traceback" not in html
     assert "parola_ozeti" not in html
     with istemci.session_transaction() as oturum:
@@ -199,7 +261,7 @@ def test_cikis_kimligi_ve_eski_csrf_tokenini_kaldirir(
         assert set(oturum) == {"_flashes"}
     html = istemci.get("/giris").get_data(as_text=True)
     assert html.count("Başarıyla çıkış yaptınız.") == 1
-    assert "Giriş ve öğrenci kaydı</a>" in html
+    assert 'class="giris-baglantisi" href="/giris">Giriş yap</a>' in html
     assert _csrf_al(istemci) != token
     assert istemci.post("/cikis", data={"_csrf_token": token}).status_code == 400
 
@@ -295,10 +357,9 @@ def test_giris_hatasi_html_kacisi_ve_parola_gizliligini_korur(
     """Giriş e-postası kaçışlanır; hata doğru formdadır, parola geri yazılmaz."""
     giris_formu.update(eposta='"><script>alert(1)</script>', parola="Gizli-Test-789")
     html = istemci.post("/giris", data=giris_formu).get_data(as_text=True)
-    kayit, giris = html.split('<h2 id="giris-basligi">')
-    assert "E-posta veya parola geçersiz." not in kayit
-    assert "E-posta veya parola geçersiz." in giris
-    assert "&lt;script&gt;" in giris
+    assert '<form method="post" action="/kayit">' not in html
+    assert "E-posta veya parola geçersiz." in html
+    assert "&lt;script&gt;" in html
     assert "<script>" not in html
     assert giris_formu["parola"] not in html
 

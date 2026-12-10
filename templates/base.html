@@ -21,7 +21,7 @@
         <button type="submit">Çıkış yap</button>
       </form>
       {% else %}
-      <a href="{{ url_for('kullanici.giris_kayit') }}">Giriş ve öğrenci kaydı</a>
+      <a class="giris-baglantisi" href="{{ url_for('kullanici.giris_kayit') }}">Giriş yap</a>
       {% endif %}
     </nav>
   </header>

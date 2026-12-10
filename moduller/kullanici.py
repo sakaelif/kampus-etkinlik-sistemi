@@ -29,7 +29,8 @@ kullanici = Blueprint("kullanici", __name__)
 @kullanici.get("/giris")
 def giris_kayit() -> str:
     """Ortak giriş ve öğrenci kayıt sayfasını gösterir."""
-    return render_template("kullanici/giris_kayit.html", form={})
+    gorunum = "kayit" if request.args.get("gorunum") == "kayit" else "giris"
+    return render_template("kullanici/giris_kayit.html", form={}, gorunum=gorunum)
 
 
 @kullanici.post("/giris")
@@ -41,6 +42,7 @@ def giris() -> Response | tuple[str, int]:
         return render_template(
             "kullanici/giris_kayit.html",
             form={},
+            gorunum="giris",
             giris_eposta=eposta,
             giris_hatasi="E-posta veya parola geçersiz.",
         ), 400
@@ -91,12 +93,13 @@ def kayit() -> Response | tuple[str, int]:
         _ogrenci_kaydet(form, request.form.get("parola", ""))
     except ValueError as hata:
         return render_template(
-            "kullanici/giris_kayit.html", form=form, hata=str(hata)
+            "kullanici/giris_kayit.html", form=form, hata=str(hata), gorunum="kayit"
         ), 400
     except sqlite3.IntegrityError:
         return render_template(
             "kullanici/giris_kayit.html",
             form=form,
+            gorunum="kayit",
             hata=(
                 "Kayıt tamamlanamadı. E-posta veya öğrenci numarası kullanımda "
                 "olabilir. Bilgilerinizi kontrol edin."

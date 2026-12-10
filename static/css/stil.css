@@ -160,6 +160,10 @@ nav {
   align-items: center;
 }
 
+.giris-baglantisi {
+  margin-inline-start: auto;
+}
+
 @media (max-width: 40rem) {
   main {
     padding-top: 2rem;

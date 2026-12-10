@@ -3,6 +3,7 @@
 {% block baslik %}Giriş ve öğrenci kaydı | Kampüs Etkinlik Sistemi{% endblock %}
 
 {% block icerik %}
+{% if gorunum == 'kayit' %}
 <section class="kayit-alani" aria-labelledby="kayit-basligi">
   <h1 id="kayit-basligi">Öğrenci kaydı</h1>
   <p>Hesabınızı oluşturmak için tüm alanları doldurun.</p>
@@ -36,9 +37,11 @@
     </p>
     <button type="submit">Kayıt ol</button>
   </form>
+  <p>Zaten hesabınız var mı? <a href="{{ url_for('kullanici.giris_kayit') }}">Giriş yap</a></p>
 </section>
+{% else %}
 <section class="kayit-alani" aria-labelledby="giris-basligi">
-  <h2 id="giris-basligi">Giriş</h2>
+  <h1 id="giris-basligi">Giriş yap</h1>
   <p>Öğrenci ve yönetici hesabınızla giriş yapabilirsiniz.</p>
   {% if giris_hatasi %}
   <p class="mesaj mesaj--hata" role="alert">{{ giris_hatasi }}</p>
@@ -57,5 +60,7 @@
     </p>
     <button type="submit">Giriş yap</button>
   </form>
+  <p>Hesabınız yok mu? <a href="{{ url_for('kullanici.giris_kayit', gorunum='kayit') }}">Hemen kayıt olun</a></p>
 </section>
+{% endif %}
 {% endblock %}
