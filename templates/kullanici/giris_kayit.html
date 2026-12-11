@@ -41,13 +41,20 @@
 </section>
 {% else %}
 <section class="kayit-alani" aria-labelledby="giris-basligi">
-  <h1 id="giris-basligi">Giriş yap</h1>
-  <p>Öğrenci ve yönetici hesabınızla giriş yapabilirsiniz.</p>
+  <h1 id="giris-basligi" class="giris-basligi">Kampüs Etkinlik Sistemi</h1>
+  <p>Devam etmek için hesabınıza giriş yapın.</p>
+  <div class="giris-sekmeleri" role="group" aria-label="Giriş türü">
+    <a class="giris-sekmesi" href="{{ url_for('kullanici.giris_kayit', giris_turu='ogrenci') }}"
+       {% if giris_turu != 'yonetici' %}aria-current="page"{% endif %}>Öğrenci girişi</a>
+    <a class="giris-sekmesi" href="{{ url_for('kullanici.giris_kayit', giris_turu='yonetici') }}"
+       {% if giris_turu == 'yonetici' %}aria-current="page"{% endif %}>Yönetici girişi</a>
+  </div>
   {% if giris_hatasi %}
   <p class="mesaj mesaj--hata" role="alert">{{ giris_hatasi }}</p>
   {% endif %}
   <form method="post" action="{{ url_for('kullanici.giris') }}">
     <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="giris_turu" value="{{ giris_turu | default('ogrenci') }}">
     <p>
       <label for="giris-eposta">E-posta</label>
       <input id="giris-eposta" name="eposta" type="email" autocomplete="username"
@@ -60,7 +67,9 @@
     </p>
     <button type="submit">Giriş yap</button>
   </form>
+  {% if giris_turu != 'yonetici' %}
   <p>Hesabınız yok mu? <a href="{{ url_for('kullanici.giris_kayit', gorunum='kayit') }}">Hemen kayıt olun</a></p>
+  {% endif %}
 </section>
 {% endif %}
 {% endblock %}

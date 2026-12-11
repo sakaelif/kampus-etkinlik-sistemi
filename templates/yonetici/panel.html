@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block baslik %}Yönetici paneli | Kampüs Etkinlik Sistemi{% endblock %}
+
+{% block icerik %}
+<section class="yonetici-paneli" aria-labelledby="panel-basligi">
+  <h1 id="panel-basligi">Yönetici paneli</h1>
+  <p>Öğrenci hesaplarını görüntüleyin, genel etkinlik sorumlusu yetkilerini yönetin.</p>
+
+  <section class="ogrenci-yonetimi" aria-labelledby="ogrenci-listesi-basligi">
+  <h2 id="ogrenci-listesi-basligi">Öğrenci listesi</h2>
+  <p>Genel yetki işlemleri öğrencinin temel rolünü veya mevcut etkinlik atamalarını değiştirmez.</p>
+  {% if ogrenciler %}
+  <div class="ogrenci-tablosu" role="region" aria-labelledby="ogrenci-listesi-basligi" tabindex="0">
+    <table>
+      <caption>Öğrenci hesapları ve genel yetki durumu</caption>
+      <thead>
+        <tr>
+          <th scope="col">Ad soyad</th>
+          <th scope="col">Öğrenci numarası</th>
+          <th scope="col">E-posta</th>
+          <th scope="col">Genel sorumlu yetkisi</th>
+          <th scope="col">İşlemler</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ogrenci in ogrenciler %}
+        <tr>
+          <td>{{ ogrenci.ad_soyad }}</td>
+          <td>{{ ogrenci.ogrenci_numarasi }}</td>
+          <td>{{ ogrenci.eposta }}</td>
+          <td>{% if ogrenci.sorumlu_yetkisi == 1 %}Genel etkinlik sorumlusu{% else %}Normal öğrenci{% endif %}</td>
+          <td>
+            {% if ogrenci.sorumlu_yetkisi == 1 %}
+            <form class="yetki-formu" method="post" action="{{ url_for('yonetici.sorumlu_yetkisini_kaldir', kullanici_id=ogrenci.id) }}">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <button class="yetki-kaldir" type="submit" aria-label="{{ ogrenci.ad_soyad }} için genel sorumlu yetkisini kaldır">Yetkiyi kaldır</button>
+            </form>
+            {% else %}
+            <form class="yetki-formu" method="post" action="{{ url_for('yonetici.sorumlu_yap', kullanici_id=ogrenci.id) }}">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" aria-label="{{ ogrenci.ad_soyad }} için genel sorumlu yetkisi ver">Yetki ver</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>Henüz kayıtlı öğrenci bulunmuyor.</p>
+  {% endif %}
+  </section>
+</section>
+{% endblock %}

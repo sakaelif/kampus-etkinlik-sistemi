@@ -26,6 +26,7 @@ def giris_formu(istemci: FlaskClient) -> dict[str, str]:
     return {
         "eposta": "ogrenci@example.test",
         "parola": "Test-Parolasi-123",
+        "giris_turu": "ogrenci",
         "_csrf_token": _csrf_al(istemci),
     }
 
@@ -91,7 +92,7 @@ def test_giris_kayit_baglantilari_iki_yonde_calisir(istemci: FlaskClient) -> Non
 @pytest.mark.parametrize(
     "sayfa, hedef, mesaj",
     [
-        ("/giris", "/giris", "E-posta veya parola geçersiz."),
+        ("/giris", "/giris", "E-posta, parola veya giriş türü geçersiz."),
         ("/giris?gorunum=kayit", "/kayit", "Ad soyad boş olamaz."),
     ],
 )
@@ -126,23 +127,25 @@ def test_ogrenci_yonetici_ve_sorumlu_ayni_formdan_giris_yapar(
     eposta: str,
     gorunum: str,
 ) -> None:
-    """Üç kullanıcı türü aynı akışla ana sayfaya gider; menü güncel rolü gösterir."""
+    """Doğru sekme rolü doğrular; yönetici panel, öğrenciler ana sayfa alır."""
     kimlik: int = request.getfixturevalue(ornek)
     giris_formu["eposta"] = eposta
+    giris_formu["giris_turu"] = "yonetici" if ornek == "ornek_yonetici" else "ogrenci"
     yanit = istemci.post("/giris", data=giris_formu)
     assert yanit.status_code == 302
-    assert yanit.headers["Location"] == "/"
+    hedef = "/yonetici" if ornek == "ornek_yonetici" else "/"
+    assert yanit.headers["Location"] == hedef
     with istemci.session_transaction() as oturum:
         assert oturum["kullanici_id"] == kimlik
         assert set(oturum) <= {"kullanici_id", "_csrf_token", "_flashes"}
-    html = istemci.get("/").get_data(as_text=True)
+    html = istemci.get(hedef).get_data(as_text=True)
     assert html.count("Başarıyla giriş yaptınız.") == 1
     assert gorunum in html
     assert '<form class="cikis-formu" method="post" action="/cikis">' in html
     assert 'name="_csrf_token"' in html
     assert 'class="giris-baglantisi"' not in html
     assert giris_formu["parola"] not in html
-    assert "Başarıyla giriş yaptınız." not in istemci.get("/").get_data(as_text=True)
+    assert "Başarıyla giriş yaptınız." not in istemci.get(hedef).get_data(as_text=True)
 
 
 def test_yeni_ogrenci_kayit_parolasiyla_giris_yapar(
@@ -217,7 +220,7 @@ def test_basarisiz_giris_genel_hata_verir_anonim_ve_veriler_korunur(
     yanit = istemci.post("/giris", data=giris_formu)
     html = yanit.get_data(as_text=True)
     assert yanit.status_code == 400
-    assert html.count("E-posta veya parola geçersiz.") == 1
+    assert html.count("E-posta, parola veya giriş türü geçersiz.") == 1
     assert '<form method="post" action="/giris">' in html
     assert '<form method="post" action="/kayit">' not in html
     assert "Traceback" not in html
@@ -330,6 +333,7 @@ def test_iki_istemcinin_giris_ve_cikisi_bagimsizdir(
         "/giris",
         data={
             "eposta": "yonetici@example.test",
+            "giris_turu": "yonetici",
             "parola": giris_formu["parola"],
             "_csrf_token": _csrf_al(ikinci),
         },
@@ -358,7 +362,7 @@ def test_giris_hatasi_html_kacisi_ve_parola_gizliligini_korur(
     giris_formu.update(eposta='"><script>alert(1)</script>', parola="Gizli-Test-789")
     html = istemci.post("/giris", data=giris_formu).get_data(as_text=True)
     assert '<form method="post" action="/kayit">' not in html
-    assert "E-posta veya parola geçersiz." in html
+    assert "E-posta, parola veya giriş türü geçersiz." in html
     assert "&lt;script&gt;" in html
     assert "<script>" not in html
     assert giris_formu["parola"] not in html

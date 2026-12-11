@@ -30,31 +30,44 @@ kullanici = Blueprint("kullanici", __name__)
 def giris_kayit() -> str:
     """Ortak giriş ve öğrenci kayıt sayfasını gösterir."""
     gorunum = "kayit" if request.args.get("gorunum") == "kayit" else "giris"
-    return render_template("kullanici/giris_kayit.html", form={}, gorunum=gorunum)
+    giris_turu = (
+        "yonetici" if request.args.get("giris_turu") == "yonetici" else "ogrenci"
+    )
+    return render_template(
+        "kullanici/giris_kayit.html", form={}, gorunum=gorunum, giris_turu=giris_turu
+    )
 
 
 @kullanici.post("/giris")
 def giris() -> Response | tuple[str, int]:
     """Parolayı doğrular ve eski oturum verilerinden bağımsız giriş yapar."""
     eposta = request.form.get("eposta", "")
-    kimlik = _giris_kimligini_dogrula(eposta, request.form.get("parola", ""))
+    giris_turu = request.form.get("giris_turu", "ogrenci")
+    kimlik = None
+    if giris_turu in ("ogrenci", "yonetici"):
+        kimlik = _giris_kimligini_dogrula(
+            eposta, request.form.get("parola", ""), giris_turu
+        )
     if kimlik is None:
         return render_template(
             "kullanici/giris_kayit.html",
             form={},
             gorunum="giris",
+            giris_turu="yonetici" if giris_turu == "yonetici" else "ogrenci",
             giris_eposta=eposta,
-            giris_hatasi="E-posta veya parola geçersiz.",
+            giris_hatasi="E-posta, parola veya giriş türü geçersiz.",
         ), 400
 
     session.clear()
     session["kullanici_id"] = kimlik
     csrf_token_uret()
     flash("Başarıyla giriş yaptınız.", "basari")
-    return redirect(url_for("ana.ana_sayfa"))
+    # Giriş türü ancak veritabanındaki gerçek rolle eşleşince bu noktaya ulaşır.
+    hedef = "yonetici.panel" if giris_turu == "yonetici" else "ana.ana_sayfa"
+    return redirect(url_for(hedef))
 
 
-def _giris_kimligini_dogrula(eposta: str, parola: str) -> int | None:
+def _giris_kimligini_dogrula(eposta: str, parola: str, giris_turu: str) -> int | None:
     """Normalize e-posta ve değiştirilmeyen paroladan doğrulanmış kimlik üretir."""
     try:
         temiz_eposta = _eposta_normalize_et(eposta)
@@ -64,10 +77,14 @@ def _giris_kimligini_dogrula(eposta: str, parola: str) -> int | None:
         return None
     with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
         kayit = baglanti.execute(
-            "SELECT id, parola_ozeti FROM kullanicilar WHERE eposta = ?",
+            "SELECT id, parola_ozeti, rol FROM kullanicilar WHERE eposta = ?",
             (temiz_eposta,),
         ).fetchone()
-    if kayit is None or not check_password_hash(kayit["parola_ozeti"], parola):
+    if (
+        kayit is None
+        or not check_password_hash(kayit["parola_ozeti"], parola)
+        or kayit["rol"] != giris_turu
+    ):
         return None
     kimlik: int = kayit["id"]
     return kimlik
