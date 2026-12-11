@@ -2,11 +2,50 @@
 
 {% block icerik %}
 <section class="tanitim">
-  <p class="etiket">Ortak proje altyapısı hazır</p>
-  <h1>Kampüs etkinliklerini tek noktadan takip edin</h1>
-  <p>
-    Etkinlikleri ve öğrenci kulübü faaliyetlerini kolayca takip etmek için
-    geliştirilen platformun başlangıç sayfasıdır.
-  </p>
+  {% if aktif_kullanici %}
+  <p class="etiket">{% if aktif_kullanici.rol == 'yonetici' %}Yönetici hesabı{% else %}Öğrenci hesabı{% endif %}</p>
+  <h1>Merhaba, {{ aktif_kullanici.ad_soyad }}</h1>
+  {% if aktif_kullanici.rol == 'yonetici' %}
+  <p>Öğrenci hesaplarını ve genel yetki durumlarını yönetici panelinden görüntüleyebilirsiniz.</p>
+  <a class="buton" href="{{ url_for('yonetici.panel') }}">Yönetici paneline git</a>
+  {% else %}
+  <p>Kampüs yaşamına hoş geldiniz. Hesabınızla ilgili yeni alanları buradan takip edebilirsiniz.</p>
+  {% endif %}
+  {% else %}
+  <p class="etiket">Kampüste birlikte</p>
+  <h1>Kampüs etkinliklerini birlikte keşfedelim</h1>
+  <p>Kampüs yaşamına katılmak için öğrenci hesabınızı oluşturun ve giriş yapın.</p>
+  <div class="ana-sayfa-islemleri">
+    <a class="buton" href="{{ url_for('kullanici.giris_kayit') }}">Giriş yap</a>
+    <a href="{{ url_for('kullanici.giris_kayit', gorunum='kayit') }}">Öğrenci kaydı</a>
+  </div>
+  {% endif %}
 </section>
+{% if not aktif_kullanici or aktif_kullanici.rol == 'ogrenci' %}
+<section class="kampus-alanlari" aria-labelledby="kampus-alanlari-basligi">
+  <h2 id="kampus-alanlari-basligi">Kampüs yaşamı</h2>
+  <div class="alan-kartlari">
+    <article class="kart">
+      <h3>Etkinlikler</h3>
+      <p>Kampüsteki buluşmalar ve etkinlik programları.</p>
+      <p class="alan-durumu">Henüz kullanıma açılmadı.</p>
+    </article>
+    <article class="kart">
+      <h3>Öğrenci kulüpleri</h3>
+      <p>İlgi alanlarınıza uygun öğrenci toplulukları.</p>
+      <p class="alan-durumu">Henüz kullanıma açılmadı.</p>
+    </article>
+    <article class="kart">
+      <h3>Başvurular</h3>
+      <p>Etkinliklere katılım başvurularınızın takibi.</p>
+      <p class="alan-durumu">Henüz kullanıma açılmadı.</p>
+    </article>
+    <article class="kart">
+      <h3>Öğrenci önerileri</h3>
+      <p>Kampüs yaşamına dair etkinlik fikirleriniz.</p>
+      <p class="alan-durumu">Henüz kullanıma açılmadı.</p>
+    </article>
+  </div>
+</section>
+{% endif %}
 {% endblock %}

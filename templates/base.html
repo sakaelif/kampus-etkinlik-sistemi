@@ -8,21 +8,31 @@
 </head>
 <body>
   <header>
-    <nav aria-label="Ana menü">
-      <a href="{{ url_for('ana.ana_sayfa') }}">Kampüs Etkinlik Sistemi</a>
-      {% if aktif_kullanici %}
-      <span>{{ aktif_kullanici.ad_soyad }} —
-        {% if aktif_kullanici.rol == 'yonetici' %}Yönetici
-        {% elif aktif_kullanici.sorumlu_yetkisi == 1 %}Öğrenci / Genel etkinlik sorumlusu
-        {% else %}Öğrenci{% endif %}
-      </span>
-      <form class="cikis-formu" method="post" action="{{ url_for('kullanici.cikis') }}">
-        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-        <button type="submit">Çıkış yap</button>
-      </form>
-      {% else %}
-      <a class="giris-baglantisi" href="{{ url_for('kullanici.giris_kayit') }}">Giriş yap</a>
+    <nav class="ana-menu" aria-label="Ana menü">
+      <a class="site-basligi" href="{{ url_for('ana.ana_sayfa') }}">Kampüs Etkinlik Sistemi</a>
+      {% if aktif_kullanici and aktif_kullanici.rol == 'yonetici' %}
+      <div class="menu-baglantilari">
+        <a href="{{ url_for('yonetici.panel') }}">Yönetici paneli</a>
+      </div>
       {% endif %}
+      <div class="kullanici-menusu{% if not aktif_kullanici %} kullanici-menusu--anonim{% endif %}">
+        {% if aktif_kullanici %}
+        <div class="kullanici-bilgisi">
+          <span class="kullanici-adi">{{ aktif_kullanici.ad_soyad }}</span>
+          <small class="kullanici-rolu">
+            {% if aktif_kullanici.rol == 'yonetici' %}Yönetici
+            {% elif aktif_kullanici.sorumlu_yetkisi == 1 %}Öğrenci / Genel etkinlik sorumlusu
+            {% else %}Öğrenci{% endif %}
+          </small>
+        </div>
+        <form class="cikis-formu" method="post" action="{{ url_for('kullanici.cikis') }}">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Çıkış yap</button>
+        </form>
+        {% else %}
+        <a class="giris-baglantisi" href="{{ url_for('kullanici.giris_kayit') }}">Giriş yap</a>
+        {% endif %}
+      </div>
     </nav>
   </header>
   <main>

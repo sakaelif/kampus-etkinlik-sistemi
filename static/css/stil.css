@@ -81,7 +81,8 @@ label {
 input,
 select,
 textarea,
-button {
+button,
+.buton {
   width: 100%;
   padding: 0.7rem;
   border: 1px solid var(--kenarlik);
@@ -164,7 +165,147 @@ nav {
   margin-inline-start: auto;
 }
 
+.ogrenci-tablosu {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.ogrenci-tablosu table {
+  display: table;
+  min-width: 42rem;
+}
+
+.ogrenci-tablosu td {
+  overflow-wrap: anywhere;
+}
+
+.ana-menu {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, auto);
+}
+
+.menu-baglantilari {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.kullanici-menusu {
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.kullanici-bilgisi {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  max-width: 20rem;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.kullanici-adi {
+  font-weight: 600;
+}
+
+.kullanici-rolu {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #dbe6f5;
+}
+
+.cikis-formu button {
+  border-color: var(--kenarlik);
+  white-space: nowrap;
+}
+
+.giris-basligi {
+  font-size: clamp(1.65rem, 4vw, 2.4rem);
+}
+
+.giris-sekmeleri {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 1.5rem 0;
+}
+
+.giris-sekmesi {
+  padding: 0.8rem 0.5rem;
+  border: 1px solid var(--kenarlik);
+  border-radius: 0.5rem;
+  background: var(--beyaz);
+  color: var(--ana-renk);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.giris-sekmesi[aria-current="page"] {
+  border-color: var(--ana-renk);
+  background: var(--ana-renk);
+  color: var(--beyaz);
+}
+
+.tanitim h1 {
+  overflow-wrap: anywhere;
+}
+
+.ana-sayfa-islemleri {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.kampus-alanlari {
+  margin-top: 3rem;
+}
+
+.alan-kartlari {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.alan-kartlari h3 {
+  margin-top: 0;
+}
+
+.alan-durumu {
+  margin-bottom: 0;
+  color: var(--uyari-renk);
+  font-size: 0.9rem;
+}
+
 @media (max-width: 40rem) {
+  .ana-menu {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .menu-baglantilari {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .kullanici-menusu {
+    grid-column: 1 / -1;
+  }
+
+  .kullanici-menusu--anonim {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .alan-kartlari {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   main {
     padding-top: 2rem;
   }
