@@ -168,7 +168,7 @@ def test_anonim_ana_sayfa_tanitim_ve_gercek_baglantilar_sunar(
 def test_oturumlu_ana_sayfa_ve_ayri_kullanici_rol_gorunumu(
     istemci: FlaskClient, request: pytest.FixtureRequest, ornek: str, ad: str, rol: str
 ) -> None:
-    """Ad ve rol ayrılır; karşılama kişiseldir, panel menüsü yalnız yöneticidedir."""
+    """Oturumlu roller kişisel karşılanır ve ilgili panel bağlantısını görür."""
     with istemci.session_transaction() as oturum:
         oturum["kullanici_id"] = request.getfixturevalue(ornek)
     html = istemci.get("/").get_data(as_text=True)
@@ -179,10 +179,15 @@ def test_oturumlu_ana_sayfa_ve_ayri_kullanici_rol_gorunumu(
     )
     assert rol_alani is not None
     assert rol_alani.group(1).strip() == rol
-    assert ('class="menu-baglantilari"' in html) is (ornek == "ornek_yonetici")
+    panel_bekleniyor = ornek in ("ornek_sorumlu", "ornek_yonetici")
+    assert ('class="menu-baglantilari"' in html) is panel_bekleniyor
     assert '<form class="cikis-formu" method="post" action="/cikis">' in html
     assert 'name="_csrf_token"' in html
     assert 'class="giris-baglantisi"' not in html
+    if ornek == "ornek_sorumlu":
+        assert 'href="/sorumlu"' in html
+    if ornek == "ornek_yonetici":
+        assert 'href="/yonetici/etkinlikler"' in html
 
 
 def test_hazir_olmayan_alanlar_sade_kartlarda_acikca_belirtilir(

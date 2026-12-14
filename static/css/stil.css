@@ -364,3 +364,42 @@ nav {
     overflow-x: auto;
   }
 }
+
+/* Etkinlik oluşturma ve listeleme */
+.form-alani,
+.sorumlu-paneli,
+.etkinlik-yonetimi {
+  width: min(100% - 2rem, 68rem);
+  margin: 2rem auto;
+}
+
+.form-alani form {
+  display: grid;
+  gap: 1rem;
+}
+
+.form-alani textarea,
+.form-alani select,
+.form-alani input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.etkinlik-kartlari {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+
+.etkinlik-kartlari .kart {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 40rem) {
+  .form-alani,
+  .sorumlu-paneli,
+  .etkinlik-yonetimi {
+    width: min(100% - 1.25rem, 68rem);
+    margin: 1.25rem auto;
+  }
+}

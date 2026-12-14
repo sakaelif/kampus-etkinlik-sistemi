@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block baslik %}Etkinlik yönetimi | Kampüs Etkinlik Sistemi{% endblock %}
+
+{% block icerik %}
+<section class="etkinlik-yonetimi" aria-labelledby="etkinlik-yonetimi-basligi">
+  <h1 id="etkinlik-yonetimi-basligi">Etkinlik yönetimi</h1>
+  <p>Etkinlikleri ve bağlı oldukları kulüpleri görüntüleyin.</p>
+  <p><a class="buton" href="{{ url_for('etkinlik.yonetici_ekle') }}">Etkinlik oluştur</a></p>
+
+  {% if etkinlikler %}
+  <div class="etkinlik-kartlari">
+    {% for etkinlik in etkinlikler %}
+    <article class="kart">
+      <h2>{{ etkinlik.baslik }}</h2>
+      <p>{{ etkinlik.kategori_adi }}{% if etkinlik.kulup_adi %} · {{ etkinlik.kulup_adi }}{% endif %}</p>
+      <p>{{ etkinlik.baslangic_zamani }} – {{ etkinlik.bitis_zamani }}</p>
+      <p>Oluşturan: {{ etkinlik.olusturan_adi }} · Durum: {{ etkinlik.durum }}</p>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p>Henüz etkinlik oluşturulmadı.</p>
+  {% endif %}
+</section>
+{% endblock %}

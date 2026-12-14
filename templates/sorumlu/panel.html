@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block baslik %}Etkinlik sorumlusu paneli | Kampüs Etkinlik Sistemi{% endblock %}
+
+{% block icerik %}
+<section class="sorumlu-paneli" aria-labelledby="sorumlu-panel-basligi">
+  <h1 id="sorumlu-panel-basligi">Etkinlik sorumlusu paneli</h1>
+  <p>Yeni etkinlik oluşturabilir ve size atanmış etkinlikleri görüntüleyebilirsiniz.</p>
+  <p><a class="buton" href="{{ url_for('etkinlik.sorumlu_yeni') }}">Etkinlik oluştur</a></p>
+
+  {% if etkinlikler %}
+  <div class="etkinlik-kartlari">
+    {% for etkinlik in etkinlikler %}
+    <article class="kart">
+      <h2>{{ etkinlik.baslik }}</h2>
+      <p>{{ etkinlik.kategori_adi }}{% if etkinlik.kulup_adi %} · {{ etkinlik.kulup_adi }}{% endif %}</p>
+      <p>{{ etkinlik.baslangic_zamani }} – {{ etkinlik.bitis_zamani }}</p>
+      <p>Durum: {{ etkinlik.durum }}</p>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p>Henüz size atanmış etkinlik yok.</p>
+  {% endif %}
+</section>
+{% endblock %}
