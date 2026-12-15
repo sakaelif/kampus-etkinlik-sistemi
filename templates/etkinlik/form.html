@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block baslik %}Etkinlik oluştur | Kampüs Etkinlik Sistemi{% endblock %}
+
+{% block icerik %}
+<section class="form-alani" aria-labelledby="etkinlik-form-basligi">
+  <h1 id="etkinlik-form-basligi">Etkinlik oluştur</h1>
+  <p>Etkinlik bilgilerini girin. Etkinlik ilk olarak taslak durumunda kaydedilir.</p>
+
+  {% if hata %}
+  <p class="mesaj mesaj--hata" role="alert">{{ hata }}</p>
+  {% endif %}
+
+  <form method="post" action="{{ form_eylemi }}">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <p>
+      <label for="baslik">Etkinlik başlığı</label>
+      <input id="baslik" name="baslik" type="text" value="{{ form.get('baslik', '') }}" required>
+    </p>
+    <p>
+      <label for="aciklama">Açıklama</label>
+      <textarea id="aciklama" name="aciklama" rows="5" required>{{ form.get('aciklama', '') }}</textarea>
+    </p>
+    <p>
+      <label for="konum">Konum</label>
+      <input id="konum" name="konum" type="text" value="{{ form.get('konum', '') }}" required>
+    </p>
+    <p>
+      <label for="kategori-id">Kategori</label>
+      <select id="kategori-id" name="kategori_id" required>
+        <option value="">Kategori seçin</option>
+        {% for kategori in kategoriler %}
+        <option value="{{ kategori.id }}"
+                {% if form.get('kategori_id') == kategori.id|string %}selected{% endif %}>
+          {{ kategori.ad }}
+        </option>
+        {% endfor %}
+      </select>
+    </p>
+    <p>
+      <label for="kulup-id">Kulüp (isteğe bağlı)</label>
+      <select id="kulup-id" name="kulup_id">
+        <option value="">Kulüple ilişkilendirme</option>
+        {% for kulup in kulupler %}
+        <option value="{{ kulup.id }}"
+                {% if form.get('kulup_id') == kulup.id|string %}selected{% endif %}>
+          {{ kulup.ad }}
+        </option>
+        {% endfor %}
+      </select>
+    </p>
+    <p>
+      <label for="baslangic-zamani">Başlangıç zamanı (Türkiye saati)</label>
+      <input id="baslangic-zamani" name="baslangic_zamani" type="datetime-local"
+             value="{{ form.get('baslangic_zamani', '') }}" required>
+    </p>
+    <p>
+      <label for="bitis-zamani">Bitiş zamanı (Türkiye saati)</label>
+      <input id="bitis-zamani" name="bitis_zamani" type="datetime-local"
+             value="{{ form.get('bitis_zamani', '') }}" required>
+    </p>
+    <p>
+      <label for="kontenjan">Kontenjan</label>
+      <input id="kontenjan" name="kontenjan" type="number" min="1" step="1"
+             value="{{ form.get('kontenjan', '') }}" required>
+    </p>
+    <button type="submit">Taslak oluştur</button>
+  </form>
+  {% if sorumlu %}
+  <p><a href="{{ url_for('etkinlik.sorumlu_panel') }}">Sorumlu paneline dön</a></p>
+  {% else %}
+  <p><a href="{{ url_for('etkinlik.yonetici_liste') }}">Etkinlik listesine dön</a></p>
+  {% endif %}
+</section>
+{% endblock %}

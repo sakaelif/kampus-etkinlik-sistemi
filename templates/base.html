@@ -13,6 +13,11 @@
       {% if aktif_kullanici and aktif_kullanici.rol == 'yonetici' %}
       <div class="menu-baglantilari">
         <a href="{{ url_for('yonetici.panel') }}">Yönetici paneli</a>
+        <a href="{{ url_for('etkinlik.yonetici_liste') }}">Etkinlik yönetimi</a>
+      </div>
+      {% elif aktif_kullanici and aktif_kullanici.rol == 'ogrenci' and aktif_kullanici.sorumlu_yetkisi == 1 %}
+      <div class="menu-baglantilari">
+        <a href="{{ url_for('etkinlik.sorumlu_panel') }}">Sorumlu paneli</a>
       </div>
       {% endif %}
       <div class="kullanici-menusu{% if not aktif_kullanici %} kullanici-menusu--anonim{% endif %}">
