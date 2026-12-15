@@ -16,6 +16,39 @@
       <p>{{ etkinlik.kategori_adi }}{% if etkinlik.kulup_adi %} · {{ etkinlik.kulup_adi }}{% endif %}</p>
       <p>{{ etkinlik.baslangic_zamani }} – {{ etkinlik.bitis_zamani }}</p>
       <p>Oluşturan: {{ etkinlik.olusturan_adi }} · Durum: {{ etkinlik.durum }}</p>
+      <h3>Etkinlik sorumluları</h3>
+      {% set etkinlik_atamalari = atamalar.get(etkinlik.id, []) %}
+      {% if etkinlik_atamalari %}
+      <ul>
+        {% for atama in etkinlik_atamalari %}
+        <li>
+          {{ atama.ad_soyad }}{% if not atama.sorumlu_yetkisi %} (genel yetkisi kaldırılmış){% endif %}
+          <form method="post" action="{{ url_for('etkinlik.yonetici_sorumlu_kaldir', etkinlik_id=etkinlik.id) }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="kullanici_id" value="{{ atama.kullanici_id }}">
+            <button type="submit">Atamayı kaldır</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p>Henüz sorumlu atanmadı.</p>
+      {% endif %}
+      {% if sorumlular %}
+      <form method="post" action="{{ url_for('etkinlik.yonetici_sorumlu_ata', etkinlik_id=etkinlik.id) }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <label for="sorumlu-{{ etkinlik.id }}">Sorumlu seçin</label>
+        <select id="sorumlu-{{ etkinlik.id }}" name="kullanici_id" required>
+          <option value="">Sorumlu seçin</option>
+          {% for sorumlu in sorumlular %}
+          <option value="{{ sorumlu.id }}">{{ sorumlu.ad_soyad }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">Sorumlu ata</button>
+      </form>
+      {% else %}
+      <p>Atanabilecek genel yetkili öğrenci yok.</p>
+      {% endif %}
     </article>
     {% endfor %}
   </div>
