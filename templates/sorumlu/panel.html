@@ -8,6 +8,23 @@
   <p>Yeni etkinlik oluşturabilir ve size atanmış etkinlikleri görüntüleyebilirsiniz.</p>
   <p><a class="buton" href="{{ url_for('etkinlik.sorumlu_yeni') }}">Etkinlik oluştur</a></p>
 
+  <section aria-labelledby="oneri-basligi">
+    <h2 id="oneri-basligi">Kabul edilen öğrenci önerileri</h2>
+    {% if oneriler %}
+    <ul>
+      {% for oneri in oneriler %}
+      <li>
+        <strong>{{ oneri.baslik }}</strong> · {{ oneri.kategori_adi }}
+        <p>{{ oneri.aciklama }}</p>
+        <a href="{{ url_for('etkinlik.sorumlu_oneriden_olustur', oneri_id=oneri.id) }}">Etkinlik oluştur</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>Dönüştürülmeyi bekleyen kabul edilmiş öneri yok.</p>
+    {% endif %}
+  </section>
+
   {% if etkinlikler %}
   <div class="etkinlik-kartlari">
     {% for etkinlik in etkinlikler %}

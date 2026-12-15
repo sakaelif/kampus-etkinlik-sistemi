@@ -77,6 +77,7 @@ def _formu_goster(
     form: dict[str, str] | None = None,
     hata: str | None = None,
     etkinlik_id: int | None = None,
+    oneri_id: int | None = None,
 ) -> str | Response:
     """Etkinlik formunu yetki denetimi ve güncel seçeneklerle gösterir."""
     yanit, _ = _erisim_yanitini_uret(sorumlu)
@@ -103,8 +104,11 @@ def _formu_goster(
         kulupler=kulupler,
         sorumlu=sorumlu,
         duzenleme=etkinlik_id is not None,
+        oneri_id=oneri_id,
         form_eylemi=(
-            url_for("etkinlik.sorumlu_duzenle_kaydet", etkinlik_id=etkinlik_id)
+            url_for("etkinlik.sorumlu_oneriden_olustur_kaydet", oneri_id=oneri_id)
+            if oneri_id is not None
+            else url_for("etkinlik.sorumlu_duzenle_kaydet", etkinlik_id=etkinlik_id)
             if etkinlik_id is not None
             else url_for("etkinlik.sorumlu_yeni")
             if sorumlu
@@ -194,46 +198,60 @@ def _etkinlik_kaydini_yap(
             return yanit
         if kullanici_id is None:
             return redirect(url_for("kullanici.giris_kayit"))
-        _iliski_kayitlarini_dogrula(baglanti, veri)
-        imlec = baglanti.execute(
+        etkinlik_kaydini_ekle(baglanti, veri, kullanici_id, sorumlu=sorumlu)
+    return None
+
+
+def etkinlik_kaydini_ekle(
+    baglanti: sqlite3.Connection,
+    veri: EtkinlikVerisi,
+    kullanici_id: int,
+    *,
+    sorumlu: bool,
+    durum: str = "taslak",
+) -> int:
+    """Etkinliği ve gerekiyorsa öz atamayı çağıranın transaction'ında ekler."""
+    _iliski_kayitlarini_dogrula(baglanti, veri)
+    imlec = baglanti.execute(
+        """
+        INSERT INTO etkinlikler (
+            baslik, aciklama, baslangic_zamani, bitis_zamani, konum,
+            kontenjan, kategori_id, kulup_id, olusturan_id, durum,
+            olusturma_tarihi
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            veri["baslik"],
+            veri["aciklama"],
+            veri["baslangic_zamani"],
+            veri["bitis_zamani"],
+            veri["konum"],
+            veri["kontenjan"],
+            veri["kategori_id"],
+            veri["kulup_id"],
+            kullanici_id,
+            durum,
+            veritabani_metnine(utc_simdi()),
+        ),
+    )
+    etkinlik_id = imlec.lastrowid
+    if etkinlik_id is None:
+        raise RuntimeError("Etkinlik kimliği oluşturulamadı.")
+    if sorumlu:
+        baglanti.execute(
             """
-            INSERT INTO etkinlikler (
-                baslik, aciklama, baslangic_zamani, bitis_zamani, konum,
-                kontenjan, kategori_id, kulup_id, olusturan_id, durum,
-                olusturma_tarihi
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'taslak', ?)
+            INSERT INTO etkinlik_sorumlulari (
+                etkinlik_id, kullanici_id, atayan_id, atanma_tarihi
+            ) VALUES (?, ?, ?, ?)
             """,
             (
-                veri["baslik"],
-                veri["aciklama"],
-                veri["baslangic_zamani"],
-                veri["bitis_zamani"],
-                veri["konum"],
-                veri["kontenjan"],
-                veri["kategori_id"],
-                veri["kulup_id"],
+                etkinlik_id,
+                kullanici_id,
                 kullanici_id,
                 veritabani_metnine(utc_simdi()),
             ),
         )
-        etkinlik_id = imlec.lastrowid
-        if etkinlik_id is None:
-            raise RuntimeError("Etkinlik kimliği oluşturulamadı.")
-        if sorumlu:
-            baglanti.execute(
-                """
-                INSERT INTO etkinlik_sorumlulari (
-                    etkinlik_id, kullanici_id, atayan_id, atanma_tarihi
-                ) VALUES (?, ?, ?, ?)
-                """,
-                (
-                    etkinlik_id,
-                    kullanici_id,
-                    kullanici_id,
-                    veritabani_metnine(utc_simdi()),
-                ),
-            )
-    return None
+    return etkinlik_id
 
 
 def _form_hatasini_goster(
@@ -314,11 +332,21 @@ def sorumlu_panel() -> str | Response:
             """,
             (kullanici_id,),
         ).fetchall()
+        oneriler = baglanti.execute(
+            """
+            SELECT o.id, o.baslik, o.aciklama, k.ad AS kategori_adi
+            FROM etkinlik_onerileri AS o
+            JOIN kategoriler AS k ON k.id = o.kategori_id
+            WHERE o.durum = 'kabul_edildi' AND o.etkinlik_id IS NULL
+            ORDER BY o.olusturma_tarihi, o.id
+            """
+        ).fetchall()
     return render_template(
         "sorumlu/panel.html",
         etkinlikler=etkinlikler,
         geri_bildirimler=geri_bildirimler,
         degisim_talepleri=degisim_talepleri,
+        oneriler=oneriler,
     )
 
 
@@ -332,6 +360,83 @@ def sorumlu_yeni() -> str | Response:
 def sorumlu_yeni_kaydet() -> Response | tuple[str, int]:
     """Genel yetkili öğrencinin etkinliğini öz atamayla birlikte oluşturur."""
     return _etkinlik_olustur(sorumlu=True)
+
+
+def _donusturulebilir_oneriyi_oku(
+    baglanti: sqlite3.Connection, oneri_id: int
+) -> tuple[Response | None, sqlite3.Row | None, int | None]:
+    """Güncel yetkiyi ve önerinin kabul edilip henüz dönüştürülmediğini denetler."""
+    yanit, kullanici_id = _erisim_yanitini_uret(True, baglanti)
+    if yanit is not None:
+        return yanit, None, None
+    if kullanici_id is None:
+        abort(403)
+    oneri: sqlite3.Row | None = baglanti.execute(
+        "SELECT * FROM etkinlik_onerileri WHERE id = ?", (str(oneri_id),)
+    ).fetchone()
+    if oneri is None:
+        abort(404)
+    if oneri["durum"] != "kabul_edildi" or oneri["etkinlik_id"] is not None:
+        abort(409)
+    return None, oneri, kullanici_id
+
+
+@etkinlik.get("/sorumlu/oneriler/<int:oneri_id>/etkinlik-olustur")
+def sorumlu_oneriden_olustur(oneri_id: int) -> str | Response:
+    """Kabul edilmiş önerinin bilgileriyle etkinlik formunu açar."""
+    with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
+        yanit, oneri, _ = _donusturulebilir_oneriyi_oku(baglanti, oneri_id)
+        if yanit is not None:
+            return yanit
+        if oneri is None:
+            abort(404)
+        form = {
+            "baslik": str(oneri["baslik"]),
+            "aciklama": str(oneri["aciklama"]),
+            "kategori_id": str(oneri["kategori_id"]),
+        }
+    return _formu_goster(True, form, oneri_id=oneri_id)
+
+
+def _oneri_baglantisini_kaydet(
+    baglanti: sqlite3.Connection, oneri_id: int, etkinlik_id: int
+) -> None:
+    """Öneriyi yalnızca henüz dönüştürülmemişse etkinliğe bağlar."""
+    baglanan = baglanti.execute(
+        """
+        UPDATE etkinlik_onerileri SET etkinlik_id = ?
+        WHERE id = ? AND durum = 'kabul_edildi' AND etkinlik_id IS NULL
+        """,
+        (etkinlik_id, oneri_id),
+    ).rowcount
+    if baglanan != 1:
+        abort(409)
+
+
+@etkinlik.post("/sorumlu/oneriler/<int:oneri_id>/etkinlik-olustur")
+def sorumlu_oneriden_olustur_kaydet(oneri_id: int) -> Response | tuple[str, int]:
+    """Öneriyi bir kez, etkinlik ve öz atamayla birlikte onaya gönderir."""
+    form = request.form.to_dict()
+    try:
+        with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
+            baglanti.execute("BEGIN IMMEDIATE")
+            yanit, _, kullanici_id = _donusturulebilir_oneriyi_oku(baglanti, oneri_id)
+            if yanit is not None:
+                return yanit
+            if kullanici_id is None:
+                abort(403)
+            veri = _etkinlik_verisini_dogrula(form)
+            etkinlik_id = etkinlik_kaydini_ekle(
+                baglanti, veri, kullanici_id, sorumlu=True, durum="onay_bekliyor"
+            )
+            _oneri_baglantisini_kaydet(baglanti, oneri_id, etkinlik_id)
+    except ValueError as hata:
+        sayfa = _formu_goster(True, form, str(hata), oneri_id=oneri_id)
+        if isinstance(sayfa, Response):
+            return sayfa
+        return sayfa, 400
+    flash("Öneri etkinliğe dönüştürüldü ve yönetici onayına gönderildi.", "basari")
+    return redirect(url_for("etkinlik.sorumlu_panel"))
 
 
 @etkinlik.get("/yonetici/etkinlikler")
