@@ -8,6 +8,33 @@
   <p>Etkinlikleri ve bağlı oldukları kulüpleri görüntüleyin.</p>
   <p><a class="buton" href="{{ url_for('etkinlik.yonetici_ekle') }}">Etkinlik oluştur</a></p>
 
+  {% if degisim_talepleri %}
+  <section aria-labelledby="degisim-basligi">
+    <h2 id="degisim-basligi">Etkinlik değişiklik talepleri</h2>
+    {% for talep in degisim_talepleri %}
+    <article class="kart">
+      <h3>{{ talep.etkinlik_basligi }} → {{ talep.yeni_baslik }}</h3>
+      <p>Talep eden: {{ talep.talep_eden_adi }} · Durum: {{ talep.durum }}</p>
+      <p>{{ talep.yeni_aciklama }}</p>
+      <p>Konum: {{ talep.yeni_konum }} · Kontenjan: {{ talep.yeni_kontenjan }}</p>
+      <p>{{ talep.yeni_baslangic_zamani }} – {{ talep.yeni_bitis_zamani }}</p>
+      <p>Kategori: {{ talep.kategori_adi }} · Kulüp: {{ talep.kulup_adi or 'Yok' }}</p>
+      <p>Gerekçe: {{ talep.degisiklik_gerekcesi }}</p>
+      {% if talep.durum == 'onay_bekliyor' %}
+      <form method="post" action="{{ url_for('degisim.yonetici_onayla', talep_id=talep.id) }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <label for="talep-mesaj-{{ talep.id }}">Karar açıklaması</label>
+        <textarea id="talep-mesaj-{{ talep.id }}" name="mesaj" required></textarea>
+        <button type="submit">Onayla</button>
+        <button type="submit" formaction="{{ url_for('degisim.yonetici_reddet', talep_id=talep.id) }}">Reddet</button>
+        <button type="submit" formaction="{{ url_for('degisim.yonetici_duzeltme_iste', talep_id=talep.id) }}">Düzeltme iste</button>
+      </form>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+
   {% if etkinlikler %}
   <div class="etkinlik-kartlari">
     {% for etkinlik in etkinlikler %}

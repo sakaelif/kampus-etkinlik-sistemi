@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 
-{% block baslik %}{% if duzenleme %}Etkinliği düzenle{% else %}Etkinlik oluştur{% endif %} | Kampüs Etkinlik Sistemi{% endblock %}
+{% block baslik %}{% if degisim_formu %}Değişiklik talebi{% elif duzenleme %}Etkinliği düzenle{% else %}Etkinlik oluştur{% endif %} | Kampüs Etkinlik Sistemi{% endblock %}
 
 {% block icerik %}
 <section class="form-alani" aria-labelledby="etkinlik-form-basligi">
-  <h1 id="etkinlik-form-basligi">{% if duzenleme %}Etkinliği düzenle{% else %}Etkinlik oluştur{% endif %}</h1>
-  {% if duzenleme %}
+  <h1 id="etkinlik-form-basligi">{% if degisim_formu %}Etkinlik değişiklik talebi{% elif duzenleme %}Etkinliği düzenle{% else %}Etkinlik oluştur{% endif %}</h1>
+  {% if degisim_formu %}
+  <p>Yayımlanmış etkinlik, yönetici talebi onayladığında güncellenir.</p>
+  {% elif duzenleme %}
   <p>Bilgileri güncelledikten sonra panelden yeniden onaya gönderebilirsiniz.</p>
   {% else %}
   <p>Etkinlik bilgilerini girin. Etkinlik ilk olarak taslak durumunda kaydedilir.</p>
@@ -68,7 +70,13 @@
       <input id="kontenjan" name="kontenjan" type="number" min="1" step="1"
              value="{{ form.get('kontenjan', '') }}" required>
     </p>
-    <button type="submit">{% if duzenleme %}Değişiklikleri kaydet{% else %}Taslak oluştur{% endif %}</button>
+    {% if degisim_formu %}
+    <p>
+      <label for="degisiklik-gerekcesi">Değişiklik gerekçesi</label>
+      <textarea id="degisiklik-gerekcesi" name="degisiklik_gerekcesi" required>{{ form.get('degisiklik_gerekcesi', '') }}</textarea>
+    </p>
+    {% endif %}
+    <button type="submit">{% if degisim_formu %}Onaya gönder{% elif duzenleme %}Değişiklikleri kaydet{% else %}Taslak oluştur{% endif %}</button>
   </form>
   {% if sorumlu %}
   <p><a href="{{ url_for('etkinlik.sorumlu_panel') }}">Sorumlu paneline dön</a></p>
