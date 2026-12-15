@@ -7,6 +7,7 @@ from typing import TypedDict
 
 from flask import (
     Blueprint,
+    abort,
     current_app,
     flash,
     redirect,
@@ -312,7 +313,30 @@ def yonetici_liste() -> str | Response:
             ORDER BY e.olusturma_tarihi DESC, e.id DESC
             """
         ).fetchall()
-    return render_template("yonetici/etkinlikler.html", etkinlikler=etkinlikler)
+        sorumlular = baglanti.execute(
+            """
+            SELECT id, ad_soyad FROM kullanicilar
+            WHERE rol = 'ogrenci' AND sorumlu_yetkisi = 1
+            ORDER BY ad_soyad, id
+            """
+        ).fetchall()
+        atamalar = baglanti.execute(
+            """
+            SELECT es.etkinlik_id, es.kullanici_id, u.ad_soyad, u.sorumlu_yetkisi
+            FROM etkinlik_sorumlulari AS es
+            JOIN kullanicilar AS u ON u.id = es.kullanici_id
+            ORDER BY u.ad_soyad, u.id
+            """
+        ).fetchall()
+    etkinlige_gore_atamalar: dict[int, list[sqlite3.Row]] = {}
+    for atama in atamalar:
+        etkinlige_gore_atamalar.setdefault(atama["etkinlik_id"], []).append(atama)
+    return render_template(
+        "yonetici/etkinlikler.html",
+        etkinlikler=etkinlikler,
+        sorumlular=sorumlular,
+        atamalar=etkinlige_gore_atamalar,
+    )
 
 
 @etkinlik.get("/yonetici/etkinlikler/ekle")
@@ -325,3 +349,96 @@ def yonetici_ekle() -> str | Response:
 def yonetici_ekle_kaydet() -> Response | tuple[str, int]:
     """Yöneticinin etkinliği taslak olarak oluşturmasını sağlar."""
     return _etkinlik_olustur(sorumlu=False)
+
+
+@etkinlik.post("/yonetici/etkinlikler/<int:etkinlik_id>/sorumlu-ata")
+def yonetici_sorumlu_ata(etkinlik_id: int) -> Response:
+    """Yöneticinin genel yetkili öğrenciyi etkinliğe atamasını sağlar."""
+    return _sorumlu_atamasini_degistir(etkinlik_id, ekle=True)
+
+
+@etkinlik.post("/yonetici/etkinlikler/<int:etkinlik_id>/sorumlu-kaldir")
+def yonetici_sorumlu_kaldir(etkinlik_id: int) -> Response:
+    """Yöneticinin etkinliğe ait sorumlu atamasını kaldırmasını sağlar."""
+    return _sorumlu_atamasini_degistir(etkinlik_id, ekle=False)
+
+
+def _sorumlu_atamasini_degistir(etkinlik_id: int, *, ekle: bool) -> Response:
+    """Güncel yönetici ve hedef kayıtları yazma kilidi altında doğrular."""
+    with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
+        baglanti.execute("BEGIN IMMEDIATE")
+        kullanici = guncel_kullanici(baglanti)
+        if kullanici is None:
+            return redirect(url_for("kullanici.giris_kayit"))
+        erisim_kontrolu(kullanici, roller=("yonetici",))
+        kullanici_id, hedef = _atama_hedefini_oku(baglanti, etkinlik_id)
+        if ekle:
+            mesaj = _sorumlu_atamasi_ekle(
+                baglanti, etkinlik_id, kullanici_id, kullanici["id"], hedef
+            )
+        else:
+            silinen = baglanti.execute(
+                """
+                DELETE FROM etkinlik_sorumlulari
+                WHERE etkinlik_id = ? AND kullanici_id = ?
+                """,
+                (etkinlik_id, kullanici_id),
+            ).rowcount
+            mesaj = (
+                "Sorumlu ataması kaldırıldı."
+                if silinen
+                else "Bu kullanıcı etkinliğe atanmadı."
+            )
+    flash(mesaj, "basari" if ekle else "bilgi")
+    return redirect(url_for("etkinlik.yonetici_liste"))
+
+
+def _atama_hedefini_oku(
+    baglanti: sqlite3.Connection, etkinlik_id: int
+) -> tuple[int, sqlite3.Row]:
+    """Etkinliğin ve formdaki kullanıcının varlığını doğrular."""
+    try:
+        kullanici_id = _pozitif_tamsayi_oku(
+            request.form.get("kullanici_id", ""), "Kullanıcı"
+        )
+    except ValueError:
+        abort(400)
+    if not 0 < etkinlik_id <= 2**63 - 1:
+        abort(404)
+    etkinlik = baglanti.execute(
+        "SELECT id FROM etkinlikler WHERE id = ?", (etkinlik_id,)
+    ).fetchone()
+    if etkinlik is None:
+        abort(404)
+    hedef: sqlite3.Row | None = baglanti.execute(
+        "SELECT rol, sorumlu_yetkisi FROM kullanicilar WHERE id = ?", (kullanici_id,)
+    ).fetchone()
+    if hedef is None:
+        abort(404)
+    return kullanici_id, hedef
+
+
+def _sorumlu_atamasi_ekle(
+    baglanti: sqlite3.Connection,
+    etkinlik_id: int,
+    kullanici_id: int,
+    atayan_id: int,
+    hedef: sqlite3.Row,
+) -> str:
+    """Genel yetkili öğrenciyi yinelenen kayıt oluşturmadan atar."""
+    if hedef["rol"] != "ogrenci" or hedef["sorumlu_yetkisi"] != 1:
+        abort(400)
+    eklenen = baglanti.execute(
+        """
+        INSERT INTO etkinlik_sorumlulari
+            (etkinlik_id, kullanici_id, atayan_id, atanma_tarihi)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(etkinlik_id, kullanici_id) DO NOTHING
+        """,
+        (etkinlik_id, kullanici_id, atayan_id, veritabani_metnine(utc_simdi())),
+    ).rowcount
+    return (
+        "Sorumlu etkinliğe atandı."
+        if eklenen
+        else "Bu kullanıcı etkinliğe zaten atanmış."
+    )
