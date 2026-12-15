@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <center>
+        <title>Başvurularım</title>
+</head>
+
+<body>
+    <main>
+
+        <h1>Başvurularım</h1>
+
+
+        {% with mesajlar = get_flashed_messages(with_categories=true) %}
+        {% for kategori, mesaj in mesajlar %}
+        <p>{{ mesaj }}</p>
+        {% endfor %}
+        {% endwith %}
+
+        {% if basvurular %}
+        {% for basvuru in basvurular %}
+        <article>
+
+            <h2>{{ basvuru["etkinlik_basligi"] }}</h2>
+
+            <p>
+
+                Etkinlik tarihi:
+                {{ basvuru["baslangic_zamani"] }}
+            </p>
+
+            <p>
+                Başvuru tarihi:
+                {{ basvuru["basvuru_tarihi"] }}
+            </p>
+
+            <p>
+
+                Durum: {{ basvuru["durum"] }}
+            </p>
+
+            {% if basvuru["karar_tarihi"] %}
+            <p>
+
+                Karar tarihi:
+                {{ basvuru["karar_tarihi"] }}
+            </p>
+
+            {% endif %}
+        </article>
+        {% endfor %}
+        {% else %}
+        <p>Henüz herhangi bir etkinliğe başvurmadınız.</p>
+        {% endif %}
+
+    </main>
+</body>
+</center>
+
+</html>
