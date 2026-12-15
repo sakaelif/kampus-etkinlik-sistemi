@@ -295,8 +295,26 @@ def sorumlu_panel() -> str | Response:
             """,
             (kullanici_id,),
         ).fetchall()
+        degisim_talepleri = baglanti.execute(
+            """
+            SELECT dt.id, dt.etkinlik_id, dt.durum, dt.yeni_baslik,
+                   gb.mesaj
+            FROM etkinlik_degisim_talepleri AS dt
+            JOIN etkinlik_sorumlulari AS es ON es.etkinlik_id = dt.etkinlik_id
+            LEFT JOIN etkinlik_geri_bildirimleri AS gb ON gb.id = (
+                SELECT MAX(id) FROM etkinlik_geri_bildirimleri
+                WHERE degisim_talebi_id = dt.id
+            )
+            WHERE es.kullanici_id = ?
+            ORDER BY dt.id DESC
+            """,
+            (kullanici_id,),
+        ).fetchall()
     return render_template(
-        "sorumlu/panel.html", etkinlikler=etkinlikler, geri_bildirimler=geri_bildirimler
+        "sorumlu/panel.html",
+        etkinlikler=etkinlikler,
+        geri_bildirimler=geri_bildirimler,
+        degisim_talepleri=degisim_talepleri,
     )
 
 
@@ -346,6 +364,18 @@ def yonetici_liste() -> str | Response:
             ORDER BY u.ad_soyad, u.id
             """
         ).fetchall()
+        degisim_talepleri = baglanti.execute(
+            """
+            SELECT dt.*, e.baslik AS etkinlik_basligi, u.ad_soyad AS talep_eden_adi,
+                   k.ad AS kategori_adi, kul.ad AS kulup_adi
+            FROM etkinlik_degisim_talepleri AS dt
+            JOIN etkinlikler AS e ON e.id = dt.etkinlik_id
+            JOIN kullanicilar AS u ON u.id = dt.talep_eden_id
+            JOIN kategoriler AS k ON k.id = dt.yeni_kategori_id
+            LEFT JOIN kulupler AS kul ON kul.id = dt.yeni_kulup_id
+            ORDER BY dt.id DESC
+            """
+        ).fetchall()
     etkinlige_gore_atamalar: dict[int, list[sqlite3.Row]] = {}
     for atama in atamalar:
         etkinlige_gore_atamalar.setdefault(atama["etkinlik_id"], []).append(atama)
@@ -354,6 +384,7 @@ def yonetici_liste() -> str | Response:
         etkinlikler=etkinlikler,
         sorumlular=sorumlular,
         atamalar=etkinlige_gore_atamalar,
+        degisim_talepleri=degisim_talepleri,
     )
 
 

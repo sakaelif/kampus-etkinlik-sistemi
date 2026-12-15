@@ -23,6 +23,20 @@
         <button type="submit">Onaya gönder</button>
       </form>
       {% endif %}
+      {% set acik_talep = namespace(var=false) %}
+      {% for talep in degisim_talepleri if talep.etkinlik_id == etkinlik.id %}
+        {% if talep.durum in ('onay_bekliyor', 'duzeltme_bekliyor') %}
+          {% set acik_talep.var = true %}
+        {% endif %}
+        <p>Değişiklik talebi: {{ talep.yeni_baslik }} · {{ talep.durum }}</p>
+        {% if talep.mesaj %}<p>Yönetici geri bildirimi: {{ talep.mesaj }}</p>{% endif %}
+        {% if talep.durum == 'duzeltme_bekliyor' %}
+        <p><a href="{{ url_for('degisim.sorumlu_talep_duzenle', talep_id=talep.id) }}">Talebi düzelt</a></p>
+        {% endif %}
+      {% endfor %}
+      {% if etkinlik.durum == 'onaylandi' and not acik_talep.var %}
+      <p><a href="{{ url_for('degisim.sorumlu_talep_formu', etkinlik_id=etkinlik.id) }}">Değişiklik talebi oluştur</a></p>
+      {% endif %}
       {% for bildirim in geri_bildirimler if bildirim.etkinlik_id == etkinlik.id %}
       <p>Yönetici geri bildirimi ({{ bildirim.tarih }}): {{ bildirim.mesaj }}</p>
       {% endfor %}
