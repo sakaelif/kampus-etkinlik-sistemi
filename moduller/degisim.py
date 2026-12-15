@@ -23,6 +23,7 @@ from moduller.etkinlik import (
     _form_kaynaklarini_oku,
     _iliski_kayitlarini_dogrula,
 )
+from moduller.etkinlik_kurallari import kontenjani_dogrula
 from veritabani import veritabani_baglantisi
 from zaman import utc_simdi, veritabani_metnine
 
@@ -249,20 +250,9 @@ def sorumlu_yeniden_gonder(talep_id: int) -> Response | tuple[str, int]:
     return _talebi_kaydet(talep["etkinlik_id"], talep_id)
 
 
-def _kontenjani_dogrula(baglanti: sqlite3.Connection, talep: sqlite3.Row) -> None:
-    """Yeni kontenjanın onaylanmış katılımları karşılamasını sağlar."""
-    sayi = baglanti.execute(
-        "SELECT COUNT(*) FROM katilim_basvurulari "
-        "WHERE etkinlik_id = ? AND durum = 'onaylandi'",
-        (talep["etkinlik_id"],),
-    ).fetchone()[0]
-    if talep["yeni_kontenjan"] < sayi:
-        abort(409, description="Kontenjan onaylanmış katılımcı sayısından az olamaz.")
-
-
 def _degisikligi_uygula(baglanti: sqlite3.Connection, talep: sqlite3.Row) -> None:
     """Onaylanan değişikliği yayımlanmış etkinliğe uygular."""
-    _kontenjani_dogrula(baglanti, talep)
+    kontenjani_dogrula(baglanti, talep["etkinlik_id"], talep["yeni_kontenjan"])
     baglanti.execute(
         """
         UPDATE etkinlikler SET baslik = ?, aciklama = ?, baslangic_zamani = ?,
