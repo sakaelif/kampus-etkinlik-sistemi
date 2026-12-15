@@ -1,11 +1,15 @@
 {% extends "base.html" %}
 
-{% block baslik %}Etkinlik oluştur | Kampüs Etkinlik Sistemi{% endblock %}
+{% block baslik %}{% if duzenleme %}Etkinliği düzenle{% else %}Etkinlik oluştur{% endif %} | Kampüs Etkinlik Sistemi{% endblock %}
 
 {% block icerik %}
 <section class="form-alani" aria-labelledby="etkinlik-form-basligi">
-  <h1 id="etkinlik-form-basligi">Etkinlik oluştur</h1>
+  <h1 id="etkinlik-form-basligi">{% if duzenleme %}Etkinliği düzenle{% else %}Etkinlik oluştur{% endif %}</h1>
+  {% if duzenleme %}
+  <p>Bilgileri güncelledikten sonra panelden yeniden onaya gönderebilirsiniz.</p>
+  {% else %}
   <p>Etkinlik bilgilerini girin. Etkinlik ilk olarak taslak durumunda kaydedilir.</p>
+  {% endif %}
 
   {% if hata %}
   <p class="mesaj mesaj--hata" role="alert">{{ hata }}</p>
@@ -64,7 +68,7 @@
       <input id="kontenjan" name="kontenjan" type="number" min="1" step="1"
              value="{{ form.get('kontenjan', '') }}" required>
     </p>
-    <button type="submit">Taslak oluştur</button>
+    <button type="submit">{% if duzenleme %}Değişiklikleri kaydet{% else %}Taslak oluştur{% endif %}</button>
   </form>
   {% if sorumlu %}
   <p><a href="{{ url_for('etkinlik.sorumlu_panel') }}">Sorumlu paneline dön</a></p>

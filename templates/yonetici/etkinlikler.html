@@ -16,6 +16,17 @@
       <p>{{ etkinlik.kategori_adi }}{% if etkinlik.kulup_adi %} · {{ etkinlik.kulup_adi }}{% endif %}</p>
       <p>{{ etkinlik.baslangic_zamani }} – {{ etkinlik.bitis_zamani }}</p>
       <p>Oluşturan: {{ etkinlik.olusturan_adi }} · Durum: {{ etkinlik.durum }}</p>
+      {% if etkinlik.durum == 'onay_bekliyor' %}
+      <h3>Etkinlik kararı</h3>
+      <form method="post" action="{{ url_for('etkinlik.yonetici_onayla', etkinlik_id=etkinlik.id) }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <label for="mesaj-{{ etkinlik.id }}">Karar açıklaması</label>
+        <textarea id="mesaj-{{ etkinlik.id }}" name="mesaj" required></textarea>
+        <button type="submit">Onayla</button>
+        <button type="submit" formaction="{{ url_for('etkinlik.yonetici_reddet', etkinlik_id=etkinlik.id) }}">Reddet</button>
+        <button type="submit" formaction="{{ url_for('etkinlik.yonetici_duzeltme_iste', etkinlik_id=etkinlik.id) }}">Düzeltme iste</button>
+      </form>
+      {% endif %}
       <h3>Etkinlik sorumluları</h3>
       {% set etkinlik_atamalari = atamalar.get(etkinlik.id, []) %}
       {% if etkinlik_atamalari %}

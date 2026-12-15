@@ -22,6 +22,8 @@ from veritabani import veritabani_baglantisi
 from zaman import (
     turkiye_saatini_utcye,
     utc_simdi,
+    utc_zamanini_turkiyeye,
+    veritabani_metninden,
     veritabani_metnine,
     zaman_araligi_gecerli,
 )
@@ -73,6 +75,7 @@ def _formu_goster(
     sorumlu: bool,
     form: dict[str, str] | None = None,
     hata: str | None = None,
+    etkinlik_id: int | None = None,
 ) -> str | Response:
     """Etkinlik formunu yetki denetimi ve güncel seçeneklerle gösterir."""
     yanit, _ = _erisim_yanitini_uret(sorumlu)
@@ -98,8 +101,11 @@ def _formu_goster(
         kategoriler=kategoriler,
         kulupler=kulupler,
         sorumlu=sorumlu,
+        duzenleme=etkinlik_id is not None,
         form_eylemi=(
-            url_for("etkinlik.sorumlu_yeni")
+            url_for("etkinlik.sorumlu_duzenle_kaydet", etkinlik_id=etkinlik_id)
+            if etkinlik_id is not None
+            else url_for("etkinlik.sorumlu_yeni")
             if sorumlu
             else url_for("etkinlik.yonetici_ekle")
         ),
@@ -279,7 +285,19 @@ def sorumlu_panel() -> str | Response:
             """,
             (kullanici_id,),
         ).fetchall()
-    return render_template("sorumlu/panel.html", etkinlikler=etkinlikler)
+        geri_bildirimler = baglanti.execute(
+            """
+            SELECT gb.etkinlik_id, gb.mesaj, gb.karar, gb.tarih
+            FROM etkinlik_geri_bildirimleri AS gb
+            JOIN etkinlik_sorumlulari AS es ON es.etkinlik_id = gb.etkinlik_id
+            WHERE es.kullanici_id = ? AND gb.degisim_talebi_id IS NULL
+            ORDER BY gb.id DESC
+            """,
+            (kullanici_id,),
+        ).fetchall()
+    return render_template(
+        "sorumlu/panel.html", etkinlikler=etkinlikler, geri_bildirimler=geri_bildirimler
+    )
 
 
 @etkinlik.get("/sorumlu/etkinlikler/yeni")
@@ -442,3 +460,185 @@ def _sorumlu_atamasi_ekle(
         if eklenen
         else "Bu kullanıcı etkinliğe zaten atanmış."
     )
+
+
+def _atanan_etkinligi_oku(
+    baglanti: sqlite3.Connection, etkinlik_id: int, kullanici_id: int
+) -> sqlite3.Row:
+    """Etkinliği ve kullanıcının o etkinliğe atanmış olmasını doğrular."""
+    if not 0 < etkinlik_id <= 2**63 - 1:
+        abort(404)
+    etkinlik: sqlite3.Row | None = baglanti.execute(
+        "SELECT * FROM etkinlikler WHERE id = ?", (etkinlik_id,)
+    ).fetchone()
+    if etkinlik is None:
+        abort(404)
+    atama = baglanti.execute(
+        "SELECT 1 FROM etkinlik_sorumlulari WHERE etkinlik_id = ? AND kullanici_id = ?",
+        (etkinlik_id, kullanici_id),
+    ).fetchone()
+    if atama is None:
+        abort(403)
+    return etkinlik
+
+
+@etkinlik.post("/sorumlu/etkinlikler/<int:etkinlik_id>/onaya-gonder")
+def sorumlu_onaya_gonder(etkinlik_id: int) -> Response:
+    """Atanmış sorumlunun taslak veya düzeltilen etkinliğini onaya gönderir."""
+    with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
+        baglanti.execute("BEGIN IMMEDIATE")
+        yanit, kullanici_id = _erisim_yanitini_uret(True, baglanti)
+        if yanit is not None:
+            return yanit
+        if kullanici_id is None:
+            abort(403)
+        etkinlik = _atanan_etkinligi_oku(baglanti, etkinlik_id, kullanici_id)
+        if etkinlik["durum"] not in ("taslak", "reddedildi", "duzeltme_bekliyor"):
+            abort(409)
+        baglanti.execute(
+            "UPDATE etkinlikler SET durum = 'onay_bekliyor', "
+            "inceleyen_id = NULL, inceleme_tarihi = NULL WHERE id = ?",
+            (etkinlik_id,),
+        )
+    flash("Etkinlik yönetici onayına gönderildi.", "basari")
+    return redirect(url_for("etkinlik.sorumlu_panel"))
+
+
+def _bekleyen_etkinligi_dogrula(baglanti: sqlite3.Connection, etkinlik_id: int) -> None:
+    """Karar verilecek etkinliğin varlığını ve bekleme durumunu doğrular."""
+    if not 0 < etkinlik_id <= 2**63 - 1:
+        abort(404)
+    etkinlik = baglanti.execute(
+        "SELECT durum FROM etkinlikler WHERE id = ?", (etkinlik_id,)
+    ).fetchone()
+    if etkinlik is None:
+        abort(404)
+    if etkinlik["durum"] != "onay_bekliyor":
+        abort(409)
+
+
+def _etkinlik_karari_ver(etkinlik_id: int, karar: str, durum: str) -> Response:
+    """Bekleyen etkinliğin kararını ve geri bildirimini birlikte kaydeder."""
+    with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
+        baglanti.execute("BEGIN IMMEDIATE")
+        yanit, yonetici_id = _erisim_yanitini_uret(False, baglanti)
+        if yanit is not None:
+            return yanit
+        if yonetici_id is None:
+            abort(403)
+        _bekleyen_etkinligi_dogrula(baglanti, etkinlik_id)
+        mesaj = request.form.get("mesaj", "").strip()
+        if not mesaj:
+            abort(400)
+        tarih = veritabani_metnine(utc_simdi())
+        baglanti.execute(
+            "UPDATE etkinlikler SET durum = ?, inceleyen_id = ?, "
+            "inceleme_tarihi = ? WHERE id = ?",
+            (durum, yonetici_id, tarih, etkinlik_id),
+        )
+        baglanti.execute(
+            "INSERT INTO etkinlik_geri_bildirimleri "
+            "(etkinlik_id, yonetici_id, mesaj, karar, tarih) VALUES (?, ?, ?, ?, ?)",
+            (etkinlik_id, yonetici_id, mesaj, karar, tarih),
+        )
+    flash("Etkinlik kararı ve geri bildirim kaydedildi.", "basari")
+    return redirect(url_for("etkinlik.yonetici_liste"))
+
+
+@etkinlik.post("/yonetici/etkinlikler/<int:etkinlik_id>/onayla")
+def yonetici_onayla(etkinlik_id: int) -> Response:
+    """Onay bekleyen etkinliği yayımlar."""
+    return _etkinlik_karari_ver(etkinlik_id, "onay", "onaylandi")
+
+
+@etkinlik.post("/yonetici/etkinlikler/<int:etkinlik_id>/reddet")
+def yonetici_reddet(etkinlik_id: int) -> Response:
+    """Onay bekleyen etkinliği gerekçesiyle reddeder."""
+    return _etkinlik_karari_ver(etkinlik_id, "ret", "reddedildi")
+
+
+@etkinlik.post("/yonetici/etkinlikler/<int:etkinlik_id>/duzeltme-iste")
+def yonetici_duzeltme_iste(etkinlik_id: int) -> Response:
+    """Onay bekleyen etkinlik için düzeltme ve geri bildirim ister."""
+    return _etkinlik_karari_ver(etkinlik_id, "duzeltme", "duzeltme_bekliyor")
+
+
+def _duzenlenebilir_etkinligi_oku(
+    baglanti: sqlite3.Connection, etkinlik_id: int
+) -> tuple[Response | None, sqlite3.Row | None]:
+    """Sorumlunun güncel yetkisini, atamasını ve düzenleme durumunu denetler."""
+    yanit, kullanici_id = _erisim_yanitini_uret(True, baglanti)
+    if yanit is not None:
+        return yanit, None
+    if kullanici_id is None:
+        abort(403)
+    etkinlik = _atanan_etkinligi_oku(baglanti, etkinlik_id, kullanici_id)
+    if etkinlik["durum"] not in ("taslak", "reddedildi", "duzeltme_bekliyor"):
+        abort(409)
+    return None, etkinlik
+
+
+def _etkinligi_forma_cevir(etkinlik: sqlite3.Row) -> dict[str, str]:
+    """Kayıtlı UTC zamanlarını Türkiye saatindeki form alanlarına dönüştürür."""
+    form = {
+        alan: str(etkinlik[alan])
+        for alan in ("baslik", "aciklama", "konum", "kontenjan", "kategori_id")
+    }
+    form["kulup_id"] = "" if etkinlik["kulup_id"] is None else str(etkinlik["kulup_id"])
+    for alan in ("baslangic_zamani", "bitis_zamani"):
+        yerel = utc_zamanini_turkiyeye(veritabani_metninden(etkinlik[alan]))
+        form[alan] = yerel.strftime("%Y-%m-%dT%H:%M")
+    return form
+
+
+@etkinlik.get("/sorumlu/etkinlikler/<int:etkinlik_id>/duzenle")
+def sorumlu_duzenle(etkinlik_id: int) -> str | Response:
+    """Atanmış etkinliğin düzenlenebilir formunu gösterir."""
+    with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
+        yanit, etkinlik = _duzenlenebilir_etkinligi_oku(baglanti, etkinlik_id)
+        if yanit is not None:
+            return yanit
+        if etkinlik is None:
+            abort(404)
+        form = _etkinligi_forma_cevir(etkinlik)
+    return _formu_goster(True, form, etkinlik_id=etkinlik_id)
+
+
+@etkinlik.post("/sorumlu/etkinlikler/<int:etkinlik_id>/duzenle")
+def sorumlu_duzenle_kaydet(etkinlik_id: int) -> Response | tuple[str, int]:
+    """Taslak veya geri dönen etkinliği günceller ve yeniden gönderime hazırlar."""
+    form = request.form.to_dict()
+    try:
+        with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
+            baglanti.execute("BEGIN IMMEDIATE")
+            yanit, _ = _duzenlenebilir_etkinligi_oku(baglanti, etkinlik_id)
+            if yanit is not None:
+                return yanit
+            veri = _etkinlik_verisini_dogrula(form)
+            _iliski_kayitlarini_dogrula(baglanti, veri)
+            baglanti.execute(
+                """
+                UPDATE etkinlikler SET baslik = ?, aciklama = ?,
+                    baslangic_zamani = ?, bitis_zamani = ?, konum = ?,
+                    kontenjan = ?, kategori_id = ?, kulup_id = ?
+                WHERE id = ?
+                """,
+                (
+                    veri["baslik"],
+                    veri["aciklama"],
+                    veri["baslangic_zamani"],
+                    veri["bitis_zamani"],
+                    veri["konum"],
+                    veri["kontenjan"],
+                    veri["kategori_id"],
+                    veri["kulup_id"],
+                    etkinlik_id,
+                ),
+            )
+    except ValueError as hata:
+        sayfa = _formu_goster(True, form, str(hata), etkinlik_id)
+        if isinstance(sayfa, Response):
+            return sayfa
+        return sayfa, 400
+    flash("Etkinlik bilgileri güncellendi.", "basari")
+    return redirect(url_for("etkinlik.sorumlu_panel"))
