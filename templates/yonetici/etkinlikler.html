@@ -7,6 +7,7 @@
   <h1 id="etkinlik-yonetimi-basligi">Etkinlik yönetimi</h1>
   <p>Etkinlikleri ve bağlı oldukları kulüpleri görüntüleyin.</p>
   <p><a class="buton" href="{{ url_for('etkinlik.yonetici_ekle') }}">Etkinlik oluştur</a></p>
+  <p><a href="{{ url_for('etkinlik_durum.arsiv') }}">Etkinlik arşivini görüntüle</a></p>
 
   {% if degisim_talepleri %}
   <section aria-labelledby="degisim-basligi">
@@ -43,6 +44,27 @@
       <p>{{ etkinlik.kategori_adi }}{% if etkinlik.kulup_adi %} · {{ etkinlik.kulup_adi }}{% endif %}</p>
       <p>{{ etkinlik.baslangic_zamani }} – {{ etkinlik.bitis_zamani }}</p>
       <p>Oluşturan: {{ etkinlik.olusturan_adi }} · Durum: {{ etkinlik.durum }}</p>
+      <p>Onaylı katılımcı: {{ etkinlik.katilimci_sayisi }} / {{ etkinlik.kontenjan }}</p>
+      {% if etkinlik.durum == 'onaylandi' and etkinlik.bitis_zamani <= simdi %}
+      <p>Arşivde</p>
+      {% endif %}
+      {% if etkinlik.durum == 'iptal_edildi' %}
+      <p>İptal gerekçesi: {{ etkinlik.iptal_gerekcesi }}</p>
+      {% endif %}
+      {% if etkinlik.durum == 'onaylandi' %}
+      <form method="post" action="{{ url_for('etkinlik_durum.yonetici_iptal', etkinlik_id=etkinlik.id) }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <label for="iptal-gerekcesi-{{ etkinlik.id }}">İptal gerekçesi</label>
+        <textarea id="iptal-gerekcesi-{{ etkinlik.id }}" name="iptal_gerekcesi" required></textarea>
+        <button type="submit">Etkinliği iptal et</button>
+      </form>
+      {% endif %}
+      {% if etkinlik.durum == 'taslak' %}
+      <form method="post" action="{{ url_for('etkinlik_durum.yonetici_taslak_sil', etkinlik_id=etkinlik.id) }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Geçmişi olmayan taslağı sil</button>
+      </form>
+      {% endif %}
       {% if etkinlik.durum == 'onay_bekliyor' %}
       <h3>Etkinlik kararı</h3>
       <form method="post" action="{{ url_for('etkinlik.yonetici_onayla', etkinlik_id=etkinlik.id) }}">

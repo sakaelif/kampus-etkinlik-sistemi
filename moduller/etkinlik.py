@@ -18,6 +18,7 @@ from flask import (
 from werkzeug.wrappers import Response
 
 from guvenlik import erisim_kontrolu, guncel_kullanici
+from moduller.etkinlik_kurallari import kontenjani_dogrula
 from veritabani import veritabani_baglantisi
 from zaman import (
     turkiye_saatini_utcye,
@@ -275,7 +276,10 @@ def sorumlu_panel() -> str | Response:
         etkinlikler = baglanti.execute(
             """
             SELECT e.id, e.baslik, e.baslangic_zamani, e.bitis_zamani,
-                   e.durum, k.ad AS kategori_adi, kul.ad AS kulup_adi
+                   e.durum, k.ad AS kategori_adi, kul.ad AS kulup_adi, e.kontenjan,
+                   (SELECT COUNT(*) FROM katilim_basvurulari AS b
+                    WHERE b.etkinlik_id = e.id AND b.durum = 'onaylandi')
+                    AS katilimci_sayisi
             FROM etkinlik_sorumlulari AS es
             JOIN etkinlikler AS e ON e.id = es.etkinlik_id
             JOIN kategoriler AS k ON k.id = e.kategori_id
@@ -341,7 +345,10 @@ def yonetici_liste() -> str | Response:
             """
             SELECT e.id, e.baslik, e.baslangic_zamani, e.bitis_zamani,
                    e.durum, k.ad AS kategori_adi, kul.ad AS kulup_adi,
-                   u.ad_soyad AS olusturan_adi
+                   u.ad_soyad AS olusturan_adi, e.kontenjan, e.iptal_gerekcesi,
+                   (SELECT COUNT(*) FROM katilim_basvurulari AS b
+                    WHERE b.etkinlik_id = e.id AND b.durum = 'onaylandi')
+                    AS katilimci_sayisi
             FROM etkinlikler AS e
             JOIN kategoriler AS k ON k.id = e.kategori_id
             LEFT JOIN kulupler AS kul ON kul.id = e.kulup_id
@@ -385,6 +392,7 @@ def yonetici_liste() -> str | Response:
         sorumlular=sorumlular,
         atamalar=etkinlige_gore_atamalar,
         degisim_talepleri=degisim_talepleri,
+        simdi=veritabani_metnine(utc_simdi()),
     )
 
 
@@ -647,6 +655,7 @@ def sorumlu_duzenle_kaydet(etkinlik_id: int) -> Response | tuple[str, int]:
                 return yanit
             veri = _etkinlik_verisini_dogrula(form)
             _iliski_kayitlarini_dogrula(baglanti, veri)
+            kontenjani_dogrula(baglanti, etkinlik_id, veri["kontenjan"])
             baglanti.execute(
                 """
                 UPDATE etkinlikler SET baslik = ?, aciklama = ?,

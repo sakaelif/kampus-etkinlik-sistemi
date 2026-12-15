@@ -16,6 +16,7 @@
       <p>{{ etkinlik.kategori_adi }}{% if etkinlik.kulup_adi %} · {{ etkinlik.kulup_adi }}{% endif %}</p>
       <p>{{ etkinlik.baslangic_zamani }} – {{ etkinlik.bitis_zamani }}</p>
       <p>Durum: {{ etkinlik.durum }}</p>
+      <p>Onaylı katılımcı: {{ etkinlik.katilimci_sayisi }} / {{ etkinlik.kontenjan }}</p>
       {% if etkinlik.durum in ('taslak', 'reddedildi', 'duzeltme_bekliyor') %}
       <p><a href="{{ url_for('etkinlik.sorumlu_duzenle', etkinlik_id=etkinlik.id) }}">Etkinliği düzenle</a></p>
       <form method="post" action="{{ url_for('etkinlik.sorumlu_onaya_gonder', etkinlik_id=etkinlik.id) }}">
