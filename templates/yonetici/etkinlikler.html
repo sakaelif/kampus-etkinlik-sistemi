@@ -45,6 +45,9 @@
       <p>{{ etkinlik.baslangic_zamani }} – {{ etkinlik.bitis_zamani }}</p>
       <p>Oluşturan: {{ etkinlik.olusturan_adi }} · Durum: {{ etkinlik.durum }}</p>
       <p>Onaylı katılımcı: {{ etkinlik.katilimci_sayisi }} / {{ etkinlik.kontenjan }}</p>
+      {% if etkinlik.durum in ('taslak', 'onay_bekliyor', 'reddedildi', 'duzeltme_bekliyor') %}
+      <p><a href="{{ url_for('etkinlik.yonetici_duzenle', etkinlik_id=etkinlik.id) }}">Etkinliği düzenle</a></p>
+      {% endif %}
       {% if etkinlik.durum == 'onaylandi' and etkinlik.bitis_zamani <= simdi %}
       <p>Arşivde</p>
       {% endif %}

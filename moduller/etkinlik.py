@@ -104,10 +104,13 @@ def _formu_goster(
         kulupler=kulupler,
         sorumlu=sorumlu,
         duzenleme=etkinlik_id is not None,
+        yonetici_duzenleme=etkinlik_id is not None and not sorumlu,
         oneri_id=oneri_id,
         form_eylemi=(
             url_for("etkinlik.sorumlu_oneriden_olustur_kaydet", oneri_id=oneri_id)
             if oneri_id is not None
+            else url_for("etkinlik.yonetici_duzenle_kaydet", etkinlik_id=etkinlik_id)
+            if etkinlik_id is not None and not sorumlu
             else url_for("etkinlik.sorumlu_duzenle_kaydet", etkinlik_id=etkinlik_id)
             if etkinlik_id is not None
             else url_for("etkinlik.sorumlu_yeni")
@@ -759,27 +762,7 @@ def sorumlu_duzenle_kaydet(etkinlik_id: int) -> Response | tuple[str, int]:
             if yanit is not None:
                 return yanit
             veri = _etkinlik_verisini_dogrula(form)
-            _iliski_kayitlarini_dogrula(baglanti, veri)
-            kontenjani_dogrula(baglanti, etkinlik_id, veri["kontenjan"])
-            baglanti.execute(
-                """
-                UPDATE etkinlikler SET baslik = ?, aciklama = ?,
-                    baslangic_zamani = ?, bitis_zamani = ?, konum = ?,
-                    kontenjan = ?, kategori_id = ?, kulup_id = ?
-                WHERE id = ?
-                """,
-                (
-                    veri["baslik"],
-                    veri["aciklama"],
-                    veri["baslangic_zamani"],
-                    veri["bitis_zamani"],
-                    veri["konum"],
-                    veri["kontenjan"],
-                    veri["kategori_id"],
-                    veri["kulup_id"],
-                    etkinlik_id,
-                ),
-            )
+            _etkinligi_guncelle(baglanti, etkinlik_id, veri)
     except ValueError as hata:
         sayfa = _formu_goster(True, form, str(hata), etkinlik_id)
         if isinstance(sayfa, Response):
@@ -787,3 +770,88 @@ def sorumlu_duzenle_kaydet(etkinlik_id: int) -> Response | tuple[str, int]:
         return sayfa, 400
     flash("Etkinlik bilgileri güncellendi.", "basari")
     return redirect(url_for("etkinlik.sorumlu_panel"))
+
+
+def _etkinligi_guncelle(
+    baglanti: sqlite3.Connection, etkinlik_id: int, veri: EtkinlikVerisi
+) -> None:
+    """İlişkileri ve kontenjanı doğrulayıp etkinlik alanlarını günceller."""
+    _iliski_kayitlarini_dogrula(baglanti, veri)
+    kontenjani_dogrula(baglanti, etkinlik_id, veri["kontenjan"])
+    baglanti.execute(
+        """
+        UPDATE etkinlikler SET baslik = ?, aciklama = ?,
+            baslangic_zamani = ?, bitis_zamani = ?, konum = ?,
+            kontenjan = ?, kategori_id = ?, kulup_id = ?
+        WHERE id = ?
+        """,
+        (
+            veri["baslik"],
+            veri["aciklama"],
+            veri["baslangic_zamani"],
+            veri["bitis_zamani"],
+            veri["konum"],
+            veri["kontenjan"],
+            veri["kategori_id"],
+            veri["kulup_id"],
+            etkinlik_id,
+        ),
+    )
+
+
+def _yonetici_duzenlenebilir_etkinligi_oku(
+    baglanti: sqlite3.Connection, etkinlik_id: int
+) -> tuple[Response | None, sqlite3.Row | None]:
+    """Yönetici yetkisini ve etkinliğin doğrudan düzenlenebilirliğini denetler."""
+    yanit, _ = _erisim_yanitini_uret(False, baglanti)
+    if yanit is not None:
+        return yanit, None
+    if not 0 < etkinlik_id <= 2**63 - 1:
+        abort(404)
+    etkinlik = baglanti.execute(
+        "SELECT * FROM etkinlikler WHERE id = ?", (etkinlik_id,)
+    ).fetchone()
+    if etkinlik is None:
+        abort(404)
+    if etkinlik["durum"] not in (
+        "taslak",
+        "onay_bekliyor",
+        "reddedildi",
+        "duzeltme_bekliyor",
+    ):
+        abort(409)
+    return None, etkinlik
+
+
+@etkinlik.get("/yonetici/etkinlikler/<int:etkinlik_id>/duzenle")
+def yonetici_duzenle(etkinlik_id: int) -> str | Response:
+    """Yayımlanmamış etkinliğin yönetici düzenleme formunu gösterir."""
+    with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
+        yanit, etkinlik = _yonetici_duzenlenebilir_etkinligi_oku(baglanti, etkinlik_id)
+        if yanit is not None:
+            return yanit
+        if etkinlik is None:
+            abort(404)
+        form = _etkinligi_forma_cevir(etkinlik)
+    return _formu_goster(False, form, etkinlik_id=etkinlik_id)
+
+
+@etkinlik.post("/yonetici/etkinlikler/<int:etkinlik_id>/duzenle")
+def yonetici_duzenle_kaydet(etkinlik_id: int) -> Response | tuple[str, int]:
+    """Yayımlanmamış etkinliği doğrulayıp yönetici adına günceller."""
+    form = request.form.to_dict()
+    try:
+        with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
+            baglanti.execute("BEGIN IMMEDIATE")
+            yanit, _ = _yonetici_duzenlenebilir_etkinligi_oku(baglanti, etkinlik_id)
+            if yanit is not None:
+                return yanit
+            veri = _etkinlik_verisini_dogrula(form)
+            _etkinligi_guncelle(baglanti, etkinlik_id, veri)
+    except ValueError as hata:
+        sayfa = _formu_goster(False, form, str(hata), etkinlik_id)
+        if isinstance(sayfa, Response):
+            return sayfa
+        return sayfa, 400
+    flash("Etkinlik bilgileri güncellendi.", "basari")
+    return redirect(url_for("etkinlik.yonetici_liste"))
