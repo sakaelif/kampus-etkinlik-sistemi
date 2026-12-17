@@ -395,6 +395,45 @@ nav {
   overflow-wrap: anywhere;
 }
 
+.yayin-listesi h1 {
+  font-size: clamp(2rem, 5vw, 2.5rem);
+}
+
+.kategori-filtresi {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.kategori-filtresi > div {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.kategori-filtresi select {
+  min-width: 0;
+}
+
+.yayin-basligi {
+  font-size: 1.35rem;
+}
+
+.yayin-bilgileri dt {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
+.yayin-bilgileri dd {
+  margin: 0.25rem 0 0;
+}
+
+.yayin-saat-notu {
+  margin-bottom: 0;
+  font-size: 0.85rem;
+}
+
 @media (max-width: 40rem) {
   .form-alani,
   .sorumlu-paneli,
