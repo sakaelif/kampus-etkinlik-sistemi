@@ -28,7 +28,11 @@
     <article class="kart">
       <h3>Etkinlikler</h3>
       <p>Kampüsteki buluşmalar ve etkinlik programları.</p>
-      <p class="alan-durumu">Henüz kullanıma açılmadı.</p>
+      {% if aktif_kullanici %}
+      <a href="{{ url_for('etkinlik_goruntuleme.liste') }}">Etkinlikleri görüntüle</a>
+      {% else %}
+      <p class="alan-durumu">Etkinlikleri görmek için giriş yapın.</p>
+      {% endif %}
     </article>
     <article class="kart">
       <h3>Öğrenci kulüpleri</h3>
