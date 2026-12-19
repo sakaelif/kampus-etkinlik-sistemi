@@ -10,14 +10,15 @@
   <header>
     <nav class="ana-menu" aria-label="Ana menü">
       <a class="site-basligi" href="{{ url_for('ana.ana_sayfa') }}">Kampüs Etkinlik Sistemi</a>
-      {% if aktif_kullanici and aktif_kullanici.rol == 'yonetici' %}
+      {% if aktif_kullanici %}
       <div class="menu-baglantilari">
+        <a href="{{ url_for('etkinlik_goruntuleme.liste') }}">Etkinlikler</a>
+        {% if aktif_kullanici.rol == 'yonetici' %}
         <a href="{{ url_for('yonetici.panel') }}">Yönetici paneli</a>
         <a href="{{ url_for('etkinlik.yonetici_liste') }}">Etkinlik yönetimi</a>
-      </div>
-      {% elif aktif_kullanici and aktif_kullanici.rol == 'ogrenci' and aktif_kullanici.sorumlu_yetkisi == 1 %}
-      <div class="menu-baglantilari">
+        {% elif aktif_kullanici.rol == 'ogrenci' and aktif_kullanici.sorumlu_yetkisi == 1 %}
         <a href="{{ url_for('etkinlik.sorumlu_panel') }}">Sorumlu paneli</a>
+        {% endif %}
       </div>
       {% endif %}
       <div class="kullanici-menusu{% if not aktif_kullanici %} kullanici-menusu--anonim{% endif %}">

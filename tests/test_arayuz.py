@@ -179,8 +179,8 @@ def test_oturumlu_ana_sayfa_ve_ayri_kullanici_rol_gorunumu(
     )
     assert rol_alani is not None
     assert rol_alani.group(1).strip() == rol
-    panel_bekleniyor = ornek in ("ornek_sorumlu", "ornek_yonetici")
-    assert ('class="menu-baglantilari"' in html) is panel_bekleniyor
+    assert 'class="menu-baglantilari"' in html
+    assert 'href="/etkinlikler">Etkinlikler</a>' in html
     assert '<form class="cikis-formu" method="post" action="/cikis">' in html
     assert 'name="_csrf_token"' in html
     assert 'class="giris-baglantisi"' not in html
@@ -193,7 +193,7 @@ def test_oturumlu_ana_sayfa_ve_ayri_kullanici_rol_gorunumu(
 def test_hazir_olmayan_alanlar_sade_kartlarda_acikca_belirtilir(
     istemci: FlaskClient, ornek_ogrenci: int
 ) -> None:
-    """Dört alan bilgi kartıdır; sahte kayıt, istatistik veya işlevsel link sunmaz."""
+    """Etkinlik kartı gerçek listeyi açar; kalan üç alan hazır değil bilgisini korur."""
     with istemci.session_transaction() as oturum:
         oturum["kullanici_id"] = ornek_ogrenci
     html = istemci.get("/").get_data(as_text=True)
@@ -205,7 +205,8 @@ def test_hazir_olmayan_alanlar_sade_kartlarda_acikca_belirtilir(
         "Başvurular",
         "Öğrenci önerileri",
     ]
-    for kart in kartlar:
+    assert 'href="/etkinlikler">Etkinlikleri görüntüle</a>' in kartlar[0]
+    for kart in kartlar[1:]:
         assert "Henüz kullanıma açılmadı." in kart
         assert "<a " not in kart
         assert "<button" not in kart
