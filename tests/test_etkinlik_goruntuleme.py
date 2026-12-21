@@ -1,6 +1,8 @@
 """C05 yayın listesi, kategori filtresi, erişim ve güvenli HTML testleri."""
 
 import re
+from datetime import UTC, datetime
+from importlib import import_module
 from pathlib import Path
 
 import pytest
@@ -19,8 +21,16 @@ def liste_istemcisi(istemci: FlaskClient, ornek_ogrenci: int) -> FlaskClient:
 
 
 @pytest.fixture
-def yayin_verisi(test_veritabani: Path, ornek_ogrenci: int) -> dict[str, int]:
+def yayin_verisi(
+    test_veritabani: Path, ornek_ogrenci: int, monkeypatch: pytest.MonkeyPatch
+) -> dict[str, int]:
     """Üç yayın ile diğer beş durumdan kayıtları yalnız geçici DB'ye ekler."""
+    for modul in ["moduller.etkinlik_goruntuleme", "moduller.etkinlik_durum"]:
+        monkeypatch.setattr(
+            import_module(modul),
+            "utc_simdi",
+            lambda: datetime(2026, 12, 21, tzinfo=UTC),
+        )
     with veritabani_baglantisi(test_veritabani) as baglanti:
         kategoriler = {
             s["ad"]: s["id"] for s in baglanti.execute("SELECT id, ad FROM kategoriler")
@@ -107,12 +117,12 @@ def test_anonim_ve_silinmis_kimlik_girise_yonlenir(
 def test_tumu_yalniz_yayinlari_sirali_ve_turkiye_saatiyle_gosterir(
     liste_istemcisi: FlaskClient, yayin_verisi: dict[str, int], parametre: str
 ) -> None:
-    """Boş seçim tüm yayınları içerir; geçmiş/aktif ayrımı ve katılım sayımı yapmaz."""
+    """Boş seçim tüm aktif yayınları içerir; geçmiş yayın arşive ayrılır."""
     assert yayin_verisi["bilim"] > 0
     yanit = liste_istemcisi.get("/etkinlikler" + parametre)
     html = yanit.get_data(as_text=True)
     assert yanit.status_code == 200
-    assert _basliklar(html) == ["Geçmiş Yayın", "Bilim Buluşması", "Spor Günü"]
+    assert _basliklar(html) == ["Bilim Buluşması", "Spor Günü"]
     assert "Gizli " not in html
     assert "Merkez Salon" in html
     assert "10.01.2027 14:00" in html
@@ -121,18 +131,19 @@ def test_tumu_yalniz_yayinlari_sirali_ve_turkiye_saatiyle_gosterir(
     assert 'value="" selected' in html
     assert f'href="/etkinlikler/{yayin_verisi["bilim"]}"' in html
     assert "/basvur" not in html
-    assert "Kalan kontenjan" not in html
+    assert "Kalan kontenjan" in html
+    assert "Geçmiş Yayın" not in html
 
 
 def test_kategori_filtresi_diger_kategoriyi_ve_gizli_yayinlari_dislar(
     liste_istemcisi: FlaskClient, yayin_verisi: dict[str, int]
 ) -> None:
-    """Doğru kategori seçilir; iki onaylı teknoloji kaydı dışında veri gösterilmez."""
+    """Doğru kategori seçilir; yalnız aktif onaylı teknoloji kaydı gösterilir."""
     kategori = yayin_verisi["teknoloji"]
     yanit = liste_istemcisi.get("/etkinlikler", query_string={"kategori": kategori})
     html = yanit.get_data(as_text=True)
     assert yanit.status_code == 200
-    assert _basliklar(html) == ["Geçmiş Yayın", "Bilim Buluşması"]
+    assert _basliklar(html) == ["Bilim Buluşması"]
     assert f'value="{kategori}" selected' in html
     assert "Spor Günü" not in html and "Gizli " not in html
 
@@ -350,3 +361,149 @@ def test_detay_gizli_durumlar_her_rol_icin_404(
     assert len(gizli) == 5 and yayin_verisi["bilim"] > 0
     for satir in gizli:
         assert istemci.get(f"/etkinlikler/{satir['id']}").status_code == 404
+
+
+def test_aktif_arsiv_bitis_siniri(
+    liste_istemcisi: FlaskClient, test_veritabani: Path, yayin_verisi: dict[str, int]
+) -> None:
+    """Devam eden ve yaklaşan yayın aktiftir; tam bitiş arşivde yer alır."""
+    with veritabani_baglantisi(test_veritabani) as baglanti:
+        baglanti.execute(
+            "UPDATE etkinlikler SET baslangic_zamani=?, bitis_zamani=? WHERE id=?",
+            ("2026-12-20T23:00:00Z", "2026-12-21T00:00:01Z", yayin_verisi["bilim"]),
+        )
+        baglanti.execute(
+            "UPDATE etkinlikler SET baslangic_zamani=?, bitis_zamani=? WHERE baslik=?",
+            ("2026-12-20T23:00:00Z", "2026-12-21T00:00:00Z", "Geçmiş Yayın"),
+        )
+        baglanti.execute(
+            "UPDATE etkinlikler SET baslangic_zamani=?, bitis_zamani=? WHERE durum<>?",
+            ("2026-12-19T11:00:00Z", "2026-12-19T13:00:00Z", "onaylandi"),
+        )
+        gecmis = baglanti.execute(
+            "SELECT id FROM etkinlikler WHERE baslik=?", ("Geçmiş Yayın",)
+        ).fetchone()[0]
+    aktif = liste_istemcisi.get("/etkinlikler").get_data(as_text=True)
+    arsiv = liste_istemcisi.get("/etkinlikler/arsiv").get_data(as_text=True)
+    assert _basliklar(aktif) == ["Bilim Buluşması", "Spor Günü"]
+    assert _basliklar(arsiv) == ["Geçmiş Yayın"]
+    assert "21.12.2026 03:00" in arsiv
+    assert "Gizli " not in arsiv and "Gizli " not in aktif
+    detay = liste_istemcisi.get(f"/etkinlikler/{gecmis}").get_data(as_text=True)
+    assert "Geçmiş etkinlik" in detay
+    assert 'href="/etkinlikler/arsiv">Arşive dön' in detay
+
+
+@pytest.mark.parametrize(
+    "filtre,kod,basliklar",
+    [
+        ("", 200, ["Geçmiş Yayın"]),
+        ("1", 200, ["Geçmiş Yayın"]),
+        ("2", 200, []),
+        ("abc", 400, []),
+        ("999999", 400, []),
+        ("1 OR 1=1", 400, []),
+    ],
+)
+def test_arsiv_kategori_filtresi(
+    liste_istemcisi: FlaskClient,
+    yayin_verisi: dict[str, int],
+    filtre: str,
+    kod: int,
+    basliklar: list[str],
+) -> None:
+    """G2 arşiv sonucu C05 filtre sözleşmesiyle sunulur."""
+    assert yayin_verisi["teknoloji"] == 1 and yayin_verisi["bos"] == 2
+    yanit = liste_istemcisi.get("/etkinlikler/arsiv", query_string={"kategori": filtre})
+    assert yanit.status_code == kod
+    html = yanit.get_data(as_text=True)
+    assert _basliklar(html) == basliklar
+    if kod == 400:
+        assert "Geçerli bir kategori seçin." in html
+    if filtre == "2":
+        assert "Bu kategoride arşivlenmiş etkinlik bulunmuyor." in html
+    if filtre == "1":
+        assert 'href="/etkinlikler?kategori=1"' in html
+        assert 'value="1" selected' in html
+
+
+@pytest.mark.parametrize(
+    "onayli,metin,kalan",
+    [
+        (0, "Yer var", 2),
+        (1, "Yer var", 1),
+        (2, "Dolu", 0),
+        (3, "Kontenjan aşıldı.", 0),
+    ],
+)
+def test_katilim_bilgisi_ve_db_korunumu(
+    liste_istemcisi: FlaskClient,
+    test_veritabani: Path,
+    yayin_verisi: dict[str, int],
+    onayli: int,
+    metin: str,
+    kalan: int,
+) -> None:
+    """Sadece ilgili onaylı kayıtlar sayılır; aşım görünür ve GET veri değiştirmez."""
+    kimlik = yayin_verisi["bilim"]
+    with veritabani_baglantisi(test_veritabani) as baglanti:
+        baglanti.execute("UPDATE etkinlikler SET kontenjan=? WHERE id=?", (2, kimlik))
+        diger = baglanti.execute(
+            "SELECT id FROM etkinlikler WHERE baslik=?", ("Spor Günü",)
+        ).fetchone()[0]
+        durumlar = ["onaylandi"] * onayli + ["beklemede", "reddedildi", "iptal_edildi"]
+        for i, durum in enumerate(durumlar):
+            kisi = baglanti.execute(
+                """INSERT INTO kullanicilar (ad_soyad, ogrenci_numarasi, eposta,
+                    parola_ozeti, rol, kayit_tarihi)
+                    VALUES (?, ?, ?, 'test-ozet', 'ogrenci', '2026-01-01T09:00:00Z')""",
+                (f"Test {i}", f"TEST{i}", f"test{i}@example.test"),
+            ).lastrowid
+            baglanti.execute(
+                """INSERT INTO katilim_basvurulari (kullanici_id, etkinlik_id, durum,
+                    basvuru_tarihi, katilim_numarasi, qr_token)
+                    VALUES (?, ?, ?, '2026-01-01T09:00:00Z', ?, ?)""",
+                (
+                    kisi,
+                    kimlik,
+                    durum,
+                    f"K{i}" if durum == "onaylandi" else None,
+                    f"Q{i}" if durum == "onaylandi" else None,
+                ),
+            )
+        baglanti.execute(
+            """INSERT INTO katilim_basvurulari (kullanici_id, etkinlik_id, durum,
+                basvuru_tarihi, katilim_numarasi, qr_token)
+                SELECT id, ?, 'onaylandi', '2026-01-01T09:00:00Z', 'D1', 'DQR'
+                FROM kullanicilar WHERE ogrenci_numarasi='TEST0'""",
+            (diger,),
+        )
+        once = list(baglanti.iterdump())
+    for yol in ["/etkinlikler?kategori=1", f"/etkinlikler/{kimlik}"]:
+        yanit = liste_istemcisi.get(yol)
+        assert yanit.status_code == 200
+        html = yanit.get_data(as_text=True)
+        assert f"<dt>Onaylı katılımcı</dt>\n<dd>{onayli}</dd>" in html
+        assert f"<dt>Kalan kontenjan</dt>\n<dd>{kalan}</dd>" in html
+        assert metin in html and "/basvur" not in html
+    with veritabani_baglantisi(test_veritabani) as baglanti:
+        assert list(baglanti.iterdump()) == once
+        assert baglanti.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert baglanti.execute("PRAGMA foreign_key_check").fetchall() == []
+        baglanti.execute(
+            "UPDATE etkinlikler SET baslangic_zamani=?, bitis_zamani=? WHERE id=?",
+            ("2026-12-19T11:00:00Z", "2026-12-20T13:00:00Z", kimlik),
+        )
+        arsiv_once = list(baglanti.iterdump())
+    for yol in ["/etkinlikler/arsiv?kategori=1", f"/etkinlikler/{kimlik}"]:
+        yanit = liste_istemcisi.get(yol)
+        assert yanit.status_code == 200
+        html = yanit.get_data(as_text=True)
+        assert f"<dt>Onaylı katılımcı</dt>\n<dd>{onayli}</dd>" in html
+        assert f"<dt>Kalan kontenjan</dt>\n<dd>{kalan}</dd>" in html
+        assert "<dt>Toplam kontenjan</dt>\n<dd>2</dd>" in html
+        assert "Etkinlik sona erdi." in html
+        assert "Yer var" not in html and "<dd>Dolu</dd>" not in html
+        assert ("Kontenjan aşıldı." in html) is (onayli > 2)
+    with veritabani_baglantisi(test_veritabani) as baglanti:
+        assert list(baglanti.iterdump()) == arsiv_once

@@ -5,6 +5,7 @@
 {% block icerik %}
 <section class="yayin-listesi etkinlik-detayi" aria-labelledby="detay-basligi">
   <p><a href="{{ url_for('etkinlik_goruntuleme.liste') }}">Etkinlik listesine dön</a></p>
+  {% if arsivde %}<p><a href="{{ url_for('etkinlik_durum.arsiv') }}">Arşive dön</a></p><p class="etiket">Geçmiş etkinlik</p>{% endif %}
   <p class="etiket">{{ etkinlik.kategori_adi }}</p>
   <h1 id="detay-basligi">{{ etkinlik.baslik }}</h1>
   <article class="kart">
@@ -18,8 +19,7 @@
       <dd><time datetime="{{ etkinlik.baslangic.isoformat() }}">{{ etkinlik.baslangic.strftime('%d.%m.%Y %H:%M') }}</time></dd>
       <dt>Bitiş</dt>
       <dd><time datetime="{{ etkinlik.bitis.isoformat() }}">{{ etkinlik.bitis.strftime('%d.%m.%Y %H:%M') }}</time></dd>
-      <dt>Toplam kontenjan</dt>
-      <dd>{{ etkinlik.kontenjan }}</dd>
+      {% include "etkinlik/_kontenjan.html" %}
     </dl>
     <p class="yayin-saat-notu">Saatler Türkiye saatidir.</p>
   </article>

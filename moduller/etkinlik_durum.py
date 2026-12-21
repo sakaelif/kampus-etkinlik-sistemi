@@ -8,13 +8,13 @@ from flask import (
     current_app,
     flash,
     redirect,
-    render_template,
     request,
     url_for,
 )
 from werkzeug.wrappers import Response
 
 from guvenlik import erisim_kontrolu, guncel_kullanici
+from moduller.etkinlik_goruntuleme import arsiv_gorunumu
 from moduller.etkinlik_kurallari import arsiv_etkinliklerini_oku
 from veritabani import veritabani_baglantisi
 from zaman import utc_simdi, veritabani_metnine
@@ -105,11 +105,11 @@ def yonetici_taslak_sil(etkinlik_id: int) -> Response:
 
 
 @etkinlik_durum.get("/etkinlikler/arsiv")
-def arsiv() -> str | Response:
+def arsiv() -> str | Response | tuple[str, int]:
     """Oturum açmış kullanıcıya bitmiş yayımlanmış etkinlikleri gösterir."""
     with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
         yanit = erisim_kontrolu(guncel_kullanici(baglanti))
         if yanit is not None:
             return yanit
         etkinlikler = arsiv_etkinliklerini_oku(baglanti, utc_simdi())
-    return render_template("etkinlik/arsiv.html", etkinlikler=etkinlikler)
+        return arsiv_gorunumu(baglanti, etkinlikler)
