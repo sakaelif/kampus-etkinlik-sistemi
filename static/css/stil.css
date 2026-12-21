@@ -399,6 +399,21 @@ nav {
   font-size: clamp(2rem, 5vw, 2.5rem);
 }
 
+.etkinlik-detayi {
+  overflow-wrap: anywhere;
+}
+
+.gorunum-baglantilari {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.gorunum-baglantilari a[aria-current="page"] {
+  font-weight: 700;
+}
+
 .kategori-filtresi {
   display: flex;
   align-items: flex-end;

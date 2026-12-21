@@ -1,13 +1,17 @@
 {% extends "base.html" %}
 
-{% block baslik %}Etkinlikler | Kampüs Etkinlik Sistemi{% endblock %}
+{% block baslik %}{% if arsiv %}Etkinlik arşivi{% else %}Etkinlikler{% endif %} | Kampüs Etkinlik Sistemi{% endblock %}
 
 {% block icerik %}
 <section class="yayin-listesi" aria-labelledby="liste-basligi">
   <p class="etiket">Kampüste buluşalım</p>
-  <h1 id="liste-basligi">Etkinlikler</h1>
-  <p>Yayınlanmış kampüs etkinliklerini keşfedin ve ilginizi çeken kategoriyi seçin.</p>
-  <form class="kategori-filtresi" method="get" action="{{ url_for('etkinlik_goruntuleme.liste') }}">
+  <h1 id="liste-basligi">{% if arsiv %}Etkinlik arşivi{% else %}Etkinlikler{% endif %}</h1>
+  <div class="gorunum-baglantilari">
+    <a href="{{ url_for('etkinlik_goruntuleme.liste', kategori=secili_kategori) }}"{% if not arsiv %} aria-current="page"{% endif %}>Aktif etkinlikler</a>
+    <a href="{{ url_for('etkinlik_durum.arsiv', kategori=secili_kategori) }}"{% if arsiv %} aria-current="page"{% endif %}>Arşiv</a>
+  </div>
+  <p>{% if arsiv %}Bitiş zamanı geçmiş yayınlanmış etkinlikler.{% else %}Yaklaşan ve devam eden yayınlanmış etkinlikler.{% endif %}</p>
+  <form class="kategori-filtresi" method="get" action="{{ url_for('etkinlik_durum.arsiv' if arsiv else 'etkinlik_goruntuleme.liste') }}">
     <div>
       <label for="kategori">Kategori</label>
       <select id="kategori" name="kategori">
@@ -35,11 +39,15 @@
         <dd><time datetime="{{ etkinlik.baslangic.isoformat() }}">{{ etkinlik.baslangic.strftime('%d.%m.%Y %H:%M') }}</time></dd>
         <dt>Bitiş</dt>
         <dd><time datetime="{{ etkinlik.bitis.isoformat() }}">{{ etkinlik.bitis.strftime('%d.%m.%Y %H:%M') }}</time></dd>
+        {% include "etkinlik/_kontenjan.html" %}
       </dl>
       <p class="yayin-saat-notu">Saatler Türkiye saatidir.</p>
+      <p><a href="{{ url_for('etkinlik_goruntuleme.detay', etkinlik_id=etkinlik.id) }}">Etkinlik detayını görüntüle</a></p>
     </article>
     {% endfor %}
   </div>
+  {% elif arsiv %}
+  <p class="mesaj" role="status">{% if secili_kategori is not none %}Bu kategoride arşivlenmiş etkinlik bulunmuyor.{% else %}Arşivde henüz etkinlik yok.{% endif %}</p>
   {% elif secili_kategori is not none %}
   <p class="mesaj" role="status">Bu kategoride yayınlanmış etkinlik bulunmuyor.</p>
   {% else %}

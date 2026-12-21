@@ -1,0 +1,18 @@
+<dt>Toplam kontenjan</dt>
+<dd>{{ etkinlik.kontenjan }}</dd>
+<dt>Onaylı katılımcı</dt>
+<dd>{{ etkinlik.katilimci_sayisi }}</dd>
+<dt>Kalan kontenjan</dt>
+<dd>{{ etkinlik.kalan_kontenjan }}</dd>
+{% if arsiv or arsivde %}
+<dt>Kontenjan durumu</dt><dd>Etkinlik sona erdi.</dd>
+{% if etkinlik.kontenjan_asimi %}
+<dt>Kontenjan uyarısı</dt><dd>Kontenjan aşıldı.</dd>
+{% endif %}
+{% elif etkinlik.kontenjan_asimi %}
+<dt>Kontenjan durumu</dt><dd>Kontenjan aşıldı.</dd>
+{% elif etkinlik.kalan_kontenjan == 0 %}
+<dt>Kontenjan durumu</dt><dd>Dolu</dd>
+{% else %}
+<dt>Kontenjan durumu</dt><dd>Yer var</dd>
+{% endif %}
