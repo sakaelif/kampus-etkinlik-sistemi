@@ -119,7 +119,7 @@ def test_tumu_yalniz_yayinlari_sirali_ve_turkiye_saatiyle_gosterir(
     assert "10.01.2027 16:00" in html
     assert 'datetime="2027-01-10T14:00:00+03:00"' in html
     assert 'value="" selected' in html
-    assert f'href="/etkinlikler/{yayin_verisi["bilim"]}"' not in html
+    assert f'href="/etkinlikler/{yayin_verisi["bilim"]}"' in html
     assert "/basvur" not in html
     assert "Kalan kontenjan" not in html
 
@@ -260,3 +260,93 @@ def test_get_istekleri_tum_db_icerigini_korur_ve_post_yoktur(
     )
     with veritabani_baglantisi(test_veritabani) as baglanti:
         assert list(baglanti.iterdump()) == once
+
+
+@pytest.mark.parametrize("ornek", ["ornek_ogrenci", "ornek_sorumlu", "ornek_yonetici"])
+def test_detay_roller_ve_bilgiler(
+    istemci: FlaskClient,
+    request: pytest.FixtureRequest,
+    ornek: str,
+    yayin_verisi: dict[str, int],
+) -> None:
+    """Her oturumlu rol yayın detayındaki alanlara ve dönüş bağlantısına erişir."""
+    with istemci.session_transaction() as oturum:
+        oturum["kullanici_id"] = request.getfixturevalue(ornek)
+    yanit = istemci.get(f"/etkinlikler/{yayin_verisi['bilim']}")
+    assert yanit.status_code == 200
+    html = yanit.get_data(as_text=True)
+    for metin in [
+        "Bilim Buluşması",
+        "Teknoloji",
+        "Açıklama",
+        "Merkez Salon",
+        "10.01.2027 14:00",
+        "10.01.2027 16:00",
+        "Toplam kontenjan",
+        "<dd>30</dd>",
+        "Bu etkinlik bir kulübe bağlı değil.",
+        'href="/etkinlikler">Etkinlik listesine dön',
+    ]:
+        assert metin in html
+
+
+def test_detay_kulup_ve_html_kacisi(
+    liste_istemcisi: FlaskClient, test_veritabani: Path, yayin_verisi: dict[str, int]
+) -> None:
+    """İlişkili kulüp görünür; başlık ve açıklama kod olarak çalışmaz."""
+    with veritabani_baglantisi(test_veritabani) as baglanti:
+        kulup = baglanti.execute(
+            "INSERT INTO kulupler (ad, aciklama) VALUES (?, ?)",
+            ("Bilim & Sanat", "Test"),
+        ).lastrowid
+        baglanti.execute(
+            "UPDATE etkinlikler SET kulup_id=?, baslik=?, aciklama=? WHERE id=?",
+            (kulup, "<script>uyari</script>", "<b>Metin</b>", yayin_verisi["bilim"]),
+        )
+    html = liste_istemcisi.get(f"/etkinlikler/{yayin_verisi['bilim']}").get_data(
+        as_text=True
+    )
+    assert "Bilim &amp; Sanat" in html
+    assert "&lt;script&gt;uyari&lt;/script&gt;" in html
+    assert "&lt;b&gt;Metin&lt;/b&gt;" in html
+    assert "<script>" not in html and "<b>Metin</b>" not in html
+
+
+def test_anonim_detay_girise_yonlenir(
+    istemci: FlaskClient, yayin_verisi: dict[str, int]
+) -> None:
+    """Oturumsuz kullanıcı yayın detayını okuyamaz."""
+    yanit = istemci.get(f"/etkinlikler/{yayin_verisi['bilim']}")
+    assert yanit.status_code == 302
+    assert yanit.headers["Location"] == "/giris"
+
+
+@pytest.mark.parametrize(
+    "kimlik", ["999999", "0", "-1", "abc", str(2**63), "1%20OR%201=1"]
+)
+def test_detay_gecersiz_kimlik(
+    liste_istemcisi: FlaskClient, yayin_verisi: dict[str, int], kimlik: str
+) -> None:
+    """Bulunmayan, taşan ve SQL benzeri kimlikler 404 alır."""
+    assert yayin_verisi["bilim"] > 0
+    assert liste_istemcisi.get("/etkinlikler/" + kimlik).status_code == 404
+
+
+@pytest.mark.parametrize("ornek", ["ornek_ogrenci", "ornek_sorumlu", "ornek_yonetici"])
+def test_detay_gizli_durumlar_her_rol_icin_404(
+    istemci: FlaskClient,
+    request: pytest.FixtureRequest,
+    ornek: str,
+    test_veritabani: Path,
+    yayin_verisi: dict[str, int],
+) -> None:
+    """Yönetim yetkileri herkese açık görüntüleme sorgusunu genişletmez."""
+    with istemci.session_transaction() as oturum:
+        oturum["kullanici_id"] = request.getfixturevalue(ornek)
+    with veritabani_baglantisi(test_veritabani) as baglanti:
+        gizli = baglanti.execute(
+            "SELECT id FROM etkinlikler WHERE durum <> ?", ("onaylandi",)
+        ).fetchall()
+    assert len(gizli) == 5 and yayin_verisi["bilim"] > 0
+    for satir in gizli:
+        assert istemci.get(f"/etkinlikler/{satir['id']}").status_code == 404

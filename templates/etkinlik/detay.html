@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block baslik %}{{ etkinlik.baslik }} | Kampüs Etkinlik Sistemi{% endblock %}
+
+{% block icerik %}
+<section class="yayin-listesi etkinlik-detayi" aria-labelledby="detay-basligi">
+  <p><a href="{{ url_for('etkinlik_goruntuleme.liste') }}">Etkinlik listesine dön</a></p>
+  <p class="etiket">{{ etkinlik.kategori_adi }}</p>
+  <h1 id="detay-basligi">{{ etkinlik.baslik }}</h1>
+  <article class="kart">
+    <p>{{ etkinlik.aciklama }}</p>
+    <dl class="yayin-bilgileri">
+      <dt>Öğrenci kulübü</dt>
+      <dd>{{ etkinlik.kulup_adi or 'Bu etkinlik bir kulübe bağlı değil.' }}</dd>
+      <dt>Konum</dt>
+      <dd>{{ etkinlik.konum }}</dd>
+      <dt>Başlangıç</dt>
+      <dd><time datetime="{{ etkinlik.baslangic.isoformat() }}">{{ etkinlik.baslangic.strftime('%d.%m.%Y %H:%M') }}</time></dd>
+      <dt>Bitiş</dt>
+      <dd><time datetime="{{ etkinlik.bitis.isoformat() }}">{{ etkinlik.bitis.strftime('%d.%m.%Y %H:%M') }}</time></dd>
+      <dt>Toplam kontenjan</dt>
+      <dd>{{ etkinlik.kontenjan }}</dd>
+    </dl>
+    <p class="yayin-saat-notu">Saatler Türkiye saatidir.</p>
+  </article>
+</section>
+{% endblock %}

@@ -2,7 +2,7 @@
 
 import sqlite3
 
-from flask import Blueprint, current_app, render_template, request
+from flask import Blueprint, abort, current_app, render_template, request
 from werkzeug.wrappers import Response
 
 from guvenlik import erisim_kontrolu, guncel_kullanici
@@ -45,22 +45,51 @@ def liste() -> Response | str | tuple[str, int]:
             """,
             ("onaylandi", secili_kategori, secili_kategori),
         ).fetchall()
-    etkinlikler = []
-    for satir in satirlar:
-        etkinlik = dict(satir)
-        etkinlik["baslangic"] = utc_zamanini_turkiyeye(
-            veritabani_metninden(satir["baslangic_zamani"])
-        )
-        etkinlik["bitis"] = utc_zamanini_turkiyeye(
-            veritabani_metninden(satir["bitis_zamani"])
-        )
-        etkinlikler.append(etkinlik)
+    etkinlikler = [_etkinlik_gorunumu(satir) for satir in satirlar]
     return render_template(
         "etkinlik/liste.html",
         kategoriler=kategoriler,
         secili_kategori=secili_kategori,
         etkinlikler=etkinlikler,
     )
+
+
+@etkinlik_goruntuleme.get("/etkinlikler/<int:etkinlik_id>")
+def detay(etkinlik_id: int) -> Response | str:
+    """Oturumlu kullanıcılara yalnız yayınlanmış etkinliğin detayını sunar."""
+    yanit = erisim_kontrolu(guncel_kullanici())
+    if yanit is not None:
+        return yanit
+    if not 0 < etkinlik_id <= 2**63 - 1:
+        abort(404)
+    with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
+        satir = baglanti.execute(
+            """
+            SELECT e.id, e.baslik, e.aciklama, e.konum, e.kontenjan,
+                   e.baslangic_zamani, e.bitis_zamani, k.ad AS kategori_adi,
+                   kul.ad AS kulup_adi
+            FROM etkinlikler AS e
+            JOIN kategoriler AS k ON k.id = e.kategori_id
+            LEFT JOIN kulupler AS kul ON kul.id = e.kulup_id
+            WHERE e.id = ? AND e.durum = ?
+            """,
+            (etkinlik_id, "onaylandi"),
+        ).fetchone()
+    if satir is None:
+        abort(404)
+    return render_template("etkinlik/detay.html", etkinlik=_etkinlik_gorunumu(satir))
+
+
+def _etkinlik_gorunumu(satir: sqlite3.Row) -> dict[str, object]:
+    """Mevcut UTC yardımcılarıyla ortak liste ve detay gösterimini hazırlar."""
+    etkinlik = dict(satir)
+    etkinlik["baslangic"] = utc_zamanini_turkiyeye(
+        veritabani_metninden(satir["baslangic_zamani"])
+    )
+    etkinlik["bitis"] = utc_zamanini_turkiyeye(
+        veritabani_metninden(satir["bitis_zamani"])
+    )
+    return etkinlik
 
 
 def _kategori_sec(deger: str, kategoriler: list[sqlite3.Row]) -> int | None:
