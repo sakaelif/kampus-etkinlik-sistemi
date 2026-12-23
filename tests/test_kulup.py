@@ -308,3 +308,151 @@ def test_kulup_sql_ve_benzersizlik(
         assert db.execute("SELECT count(*) FROM kulupler").fetchone()[0] == 5
         assert db.execute("SELECT ad FROM kulupler WHERE id=3").fetchone()[0] == ad
     _durum(test_veritabani)
+
+
+def test_iliski_yokken_sil(
+    yonetici_istemcisi: FlaskClient, test_veritabani: Path, kulupler: None
+) -> None:
+    """Onaylanan ilişkisiz kulüp silinir; diğer kulüp korunur."""
+    istemci = yonetici_istemcisi
+    assert istemci.get("/yonetici/kulupler/1/sil").status_code == 405
+    once = _durum(test_veritabani)
+    assert _gonder(istemci, "/yonetici/kulupler/1/sil") == 400
+    assert _durum(test_veritabani) == once
+    assert _gonder(istemci, "/yonetici/kulupler/1/sil", onay="evet") == 302
+    assert "Kulüp silindi." in istemci.get("/yonetici/kulupler").get_data(as_text=True)
+    with veritabani_baglantisi(test_veritabani) as db:
+        assert [r["id"] for r in db.execute("SELECT id FROM kulupler")] == [2]
+    _durum(test_veritabani)
+
+
+@pytest.mark.parametrize("etkinlik_id", [1, 2, 3, 5, 6, 7, 8, 9])
+def test_etkinlik_referansi_silmeyi_engeller(
+    yonetici_istemcisi: FlaskClient,
+    test_veritabani: Path,
+    kulup_etkinlikleri: None,
+    etkinlik_id: int,
+) -> None:
+    """Her yayın durumunda tek bir etkinlik referansı silmeyi engeller."""
+    with veritabani_baglantisi(test_veritabani) as db:
+        db.execute("UPDATE etkinlikler SET kulup_id=2 WHERE id<>?", (etkinlik_id,))
+    once = _durum(test_veritabani)
+    assert _gonder(yonetici_istemcisi, "/yonetici/kulupler/1/sil", onay="evet") == 409
+    assert _durum(test_veritabani) == once
+
+
+def test_degisim_talebi_referansi(
+    yonetici_istemcisi: FlaskClient,
+    test_veritabani: Path,
+    kulup_etkinlikleri: None,
+    ornek_ogrenci: int,
+) -> None:
+    """Etkinlik doğrudan bağlı olmasa da değişiklik talebi kulübü korur."""
+    with veritabani_baglantisi(test_veritabani) as db:
+        db.execute("UPDATE etkinlikler SET kulup_id=2")
+        db.execute(
+            """INSERT INTO etkinlik_degisim_talepleri (
+               etkinlik_id, talep_eden_id, yeni_baslik, yeni_aciklama,
+               yeni_baslangic_zamani, yeni_bitis_zamani, yeni_konum,
+               yeni_kontenjan, yeni_kategori_id, yeni_kulup_id,
+               degisiklik_gerekcesi, durum, olusturma_tarihi
+               ) SELECT id, ?, baslik, aciklama, baslangic_zamani, bitis_zamani,
+               konum, kontenjan, kategori_id, 1, 'Gerekçe', 'onay_bekliyor',
+               olusturma_tarihi FROM etkinlikler WHERE id=1""",
+            (ornek_ogrenci,),
+        )
+    once = _durum(test_veritabani)
+    assert _gonder(yonetici_istemcisi, "/yonetici/kulupler/1/sil", onay="evet") == 409
+    assert _durum(test_veritabani) == once
+
+
+@pytest.mark.parametrize("rol", [None, "ornek_ogrenci", "ornek_sorumlu"])
+def test_sil_yetki(
+    istemci: FlaskClient,
+    request: pytest.FixtureRequest,
+    test_veritabani: Path,
+    kulupler: None,
+    rol: str | None,
+) -> None:
+    """Geçerli CSRF olsa da yetkisiz silme gerçekleşmez."""
+    _oturum(istemci, request.getfixturevalue(rol) if rol else None)
+    once = _durum(test_veritabani)
+    assert _gonder(istemci, "/yonetici/kulupler/1/sil", onay="evet") == (
+        403 if rol else 302
+    )
+    assert _durum(test_veritabani) == once
+
+
+@pytest.mark.parametrize("token", [None, "yanlis"])
+def test_sil_csrf(
+    yonetici_istemcisi: FlaskClient,
+    test_veritabani: Path,
+    kulupler: None,
+    token: str | None,
+) -> None:
+    """Silme de ortak CSRF korumasına tabidir."""
+    once = _durum(test_veritabani)
+    veri = {"onay": "evet"}
+    if token is not None:
+        veri["_csrf_token"] = token
+    assert (
+        yonetici_istemcisi.post("/yonetici/kulupler/1/sil", data=veri).status_code
+        == 400
+    )
+    assert _durum(test_veritabani) == once
+
+
+@pytest.mark.parametrize("kimlik", ["0", "-1", "999", "9223372036854775808", "abc"])
+def test_sil_gecersiz_id(
+    yonetici_istemcisi: FlaskClient, test_veritabani: Path, kulupler: None, kimlik: str
+) -> None:
+    """Geçersiz hedefler 404 döndürür ve veriler korunur."""
+    once = _durum(test_veritabani)
+    assert (
+        _gonder(yonetici_istemcisi, f"/yonetici/kulupler/{kimlik}/sil", onay="evet")
+        == 404
+    )
+    assert _durum(test_veritabani) == once
+
+
+def test_fk_son_guvence(
+    yonetici_istemcisi: FlaskClient,
+    test_veritabani: Path,
+    kulup_etkinlikleri: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ön kontrol geçse bile FK hatası rollback ve kontrollü 409 üretir."""
+    monkeypatch.setattr(
+        import_module("moduller.kulup"), "_iliski_var_mi", lambda *_: False
+    )
+    once = _durum(test_veritabani)
+    assert _gonder(yonetici_istemcisi, "/yonetici/kulupler/1/sil", onay="evet") == 409
+    assert _durum(test_veritabani) == once
+
+
+def test_guncel_rol_yazma_yetkisini_belirler(
+    yonetici_istemcisi: FlaskClient,
+    test_veritabani: Path,
+    ornek_yonetici: int,
+    kulupler: None,
+) -> None:
+    """Oturum açıkken rol değişirse tüm kulüp yazmaları engellenir."""
+    with veritabani_baglantisi(test_veritabani) as db:
+        db.execute(
+            "UPDATE kullanicilar SET rol='ogrenci', ogrenci_numarasi='99999' "
+            "WHERE id=?",
+            (ornek_yonetici,),
+        )
+    once = _durum(test_veritabani)
+    for yol in ("ekle", "1/duzenle", "1/sil"):
+        assert (
+            _gonder(
+                yonetici_istemcisi,
+                f"/yonetici/kulupler/{yol}",
+                ad="Yeni",
+                aciklama="Metin",
+                onay="evet",
+            )
+            == 403
+        )
+    assert _durum(test_veritabani) == once

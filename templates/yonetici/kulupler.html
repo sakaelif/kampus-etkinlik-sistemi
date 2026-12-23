@@ -34,6 +34,14 @@
           <textarea id="aciklama-{{ kulup.id }}" name="aciklama" rows="3" required>{{ kulup.aciklama }}</textarea>
           <button type="submit">Düzenle</button>
         </form>
+        <form class="kulup-silme" method="post" action="{{ url_for('kulup.sil', kulup_id=kulup.id) }}">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <label for="onay-{{ kulup.id }}">
+            <input id="onay-{{ kulup.id }}" type="checkbox" name="onay" value="evet" required>
+            Bu kulübü silmeyi onaylıyorum.
+          </label>
+          <button class="yetki-kaldir" type="submit">Kulübü sil</button>
+        </form>
       </article>
       {% endfor %}
     </div>

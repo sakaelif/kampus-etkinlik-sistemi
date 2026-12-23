@@ -146,3 +146,40 @@ def duzenle(kulup_id: int) -> Response | tuple[str, int]:
         return _yonetim_gorunumu(_butunluk_mesaji(hata)), 400
     flash("Kulüp güncellendi.", "basari")
     return redirect(url_for("kulup.yonetim"))
+
+
+def _iliski_var_mi(baglanti: sqlite3.Connection, kulup_id: int) -> bool:
+    satir = baglanti.execute(
+        """
+        SELECT EXISTS (SELECT 1 FROM etkinlikler WHERE kulup_id = ?)
+            OR EXISTS (
+                SELECT 1 FROM etkinlik_degisim_talepleri WHERE yeni_kulup_id = ?
+            )
+        """,
+        (kulup_id, kulup_id),
+    ).fetchone()
+    return bool(satir[0])
+
+
+@kulup.post("/yonetici/kulupler/<int:kulup_id>/sil")
+def sil(kulup_id: int) -> Response | tuple[str, int]:
+    """Onaylanan ilişkisiz kulübü tek yazma transaction'ında siler."""
+    try:
+        with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
+            baglanti.execute("BEGIN IMMEDIATE")
+            yanit = erisim_kontrolu(guncel_kullanici(baglanti), roller=("yonetici",))
+            if yanit is not None:
+                return yanit
+            _kulubu_oku(baglanti, kulup_id)
+            if request.form.get("onay") != "evet":
+                return _yonetim_gorunumu("Silme işlemini onaylayın."), 400
+            if _iliski_var_mi(baglanti, kulup_id):
+                return _yonetim_gorunumu(
+                    "Kulüp etkinlik veya değişiklik talebiyle ilişkili olduğu "
+                    "için silinemez."
+                ), 409
+            baglanti.execute("DELETE FROM kulupler WHERE id = ?", (kulup_id,))
+    except sqlite3.IntegrityError:
+        return _yonetim_gorunumu("Kulüp ilişkili kayıtlar nedeniyle silinemedi."), 409
+    flash("Kulüp silindi.", "basari")
+    return redirect(url_for("kulup.yonetim"))

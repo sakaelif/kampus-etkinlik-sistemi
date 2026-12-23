@@ -417,6 +417,19 @@ nav {
   resize: vertical;
 }
 
+.kulup-silme {
+  margin-top: 1rem;
+}
+
+.kulup-silme input[type="checkbox"] {
+  width: auto;
+}
+
+.kulup-silme button {
+  background: #9b2c2c;
+  border-color: #9b2c2c;
+}
+
 .gorunum-baglantilari {
   display: flex;
   flex-wrap: wrap;
