@@ -82,7 +82,7 @@ def detay(etkinlik_id: int) -> Response | str:
             """
             SELECT e.id, e.baslik, e.aciklama, e.konum, e.kontenjan,
                    e.baslangic_zamani, e.bitis_zamani, k.ad AS kategori_adi,
-                   kul.ad AS kulup_adi
+                   e.kulup_id, kul.ad AS kulup_adi
             FROM etkinlikler AS e
             JOIN kategoriler AS k ON k.id = e.kategori_id
             LEFT JOIN kulupler AS kul ON kul.id = e.kulup_id

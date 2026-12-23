@@ -147,6 +147,8 @@ def test_kulup_yayinlari(
     assert "21.12.2026 13:00" in html
     assert "Salon" in html
     assert 'href="/etkinlikler/1"' in html
+    etkinlik = istemci.get("/etkinlikler/1").get_data(as_text=True)
+    assert 'href="/kulupler/1">Z Kulübü</a>' in etkinlik
     assert _durum(test_veritabani) == once
 
 

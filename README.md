@@ -205,6 +205,7 @@ python -m pip install playwright
 python -m playwright install chromium
 python tests/playwright_g1/yerel_kontrol.py --output C:\Temp\b3-kabul
 python tests/playwright_g1/b4_yerel_kontrol.py --output C:\Temp\b4-kabul
+python tests/playwright_g1/b5_yerel_kontrol.py --output C:\Temp\b5-kabul
 ```
 
 Linux'ta repo dışındaki yeni bir çıktı dizini (örneğin `/tmp/b3-kabul`)
