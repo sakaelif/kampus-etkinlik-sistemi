@@ -403,6 +403,10 @@ nav {
   overflow-wrap: anywhere;
 }
 
+.kulup-alani {
+  overflow-wrap: anywhere;
+}
+
 .gorunum-baglantilari {
   display: flex;
   flex-wrap: wrap;
