@@ -8,6 +8,8 @@
   <p><a class="buton" href="{{ url_for('kulup.yonetim') }}">Kulüp Yönetimi</a></p>
   <p>Öğrenci hesaplarını görüntüleyin, genel etkinlik sorumlusu yetkilerini yönetin.</p>
 
+  {% include "yonetici/_istatistikler.html" %}
+
   <section class="ogrenci-yonetimi" aria-labelledby="ogrenci-listesi-basligi">
   <h2 id="ogrenci-listesi-basligi">Öğrenci listesi</h2>
   <p>Genel yetki işlemleri öğrencinin temel rolünü veya mevcut etkinlik atamalarını değiştirmez.</p>

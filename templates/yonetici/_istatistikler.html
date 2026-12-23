@@ -1,0 +1,54 @@
+<section aria-labelledby="istatistik-basligi" class="istatistik-alani">
+  <h2 id="istatistik-basligi">Sistem istatistikleri</h2>
+  <div class="etkinlik-kartlari">
+    {% for anahtar, baslik, alanlar in [
+      ('kullanicilar', 'Kullanıcılar', [('toplam', 'Toplam kullanıcı'), ('ogrenci', 'Öğrenci'), ('yonetici', 'Yönetici'), ('sorumlu', 'Genel etkinlik sorumlusu')]),
+      ('etkinlikler', 'Etkinlikler', [('toplam', 'Toplam etkinlik'), ('taslak', 'Taslak'), ('onay_bekliyor', 'Onay bekleyen'), ('onaylandi', 'Onaylanmış'), ('reddedildi', 'Reddedilmiş'), ('duzeltme_bekliyor', 'Düzeltme bekleyen'), ('iptal_edildi', 'İptal edilmiş'), ('aktif', 'Aktif yayınlanmış'), ('gecmis', 'Geçmiş yayınlanmış')]),
+      ('basvurular', 'Katılım başvuruları', [('toplam', 'Toplam başvuru'), ('beklemede', 'Bekleyen'), ('onaylandi', 'Onaylanan'), ('reddedildi', 'Reddedilen'), ('iptal_edildi', 'İptal edilen')]),
+      ('oneriler', 'Etkinlik önerileri', [('toplam', 'Toplam öneri'), ('beklemede', 'Bekleyen'), ('kabul_edildi', 'Kabul edilen'), ('reddedildi', 'Reddedilen')])
+    ] %}
+    <article class="kart">
+      <h3>{{ baslik }}</h3>
+      <dl class="istatistik-degerleri">
+        {% for alan, etiket in alanlar %}
+        <dt>{{ etiket }}</dt>
+        <dd id="{{ anahtar }}-{{ alan }}">{{ istatistik[anahtar][alan] }}</dd>
+        {% endfor %}
+      </dl>
+      {% if anahtar == 'kullanicilar' %}
+      <p class="yayin-saat-notu">Genel sorumlular öğrenci sayısına dahildir.</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+    <article class="kart">
+      <h3>Onaylı katılım ve yoklama</h3>
+      <dl class="istatistik-degerleri">
+        <dt>Onaylı katılım kaydı</dt>
+        <dd id="katilim-onayli">{{ istatistik.basvurular.onaylandi }}</dd>
+        <dt>Gerçek yoklaması alınan katılım kaydı</dt>
+        <dd id="katilim-yoklama">{{ istatistik.basvurular.yoklama }}</dd>
+      </dl>
+      <p class="yayin-saat-notu">Bir öğrencinin farklı etkinliklerdeki onaylı katılımları ayrı kayıt olarak sayılır.</p>
+    </article>
+    {% for anahtar, baslik in [('kategoriler', 'Kategoriler'), ('kulupler', 'Kulüpler')] %}
+    <article class="kart">
+      <h3>{{ baslik }}</h3>
+      <dl class="istatistik-degerleri">
+        <dt>Toplam {{ 'kategori' if anahtar == 'kategoriler' else 'kulüp' }}</dt>
+        <dd id="{{ anahtar }}-toplam">{{ istatistik[anahtar]|length }}</dd>
+      </dl>
+      <h4>Etkinlik dağılımı (tüm durumlar)</h4>
+      <dl class="istatistik-degerleri">
+        {% for kayit in istatistik[anahtar] %}
+        <dt>{{ kayit.ad }}</dt>
+        <dd id="{{ anahtar }}-{{ kayit.id }}">{{ kayit.sayi }}</dd>
+        {% endfor %}
+        {% if anahtar == 'kulupler' %}
+        <dt>Kulübe bağlı olmayan etkinlik</dt>
+        <dd id="etkinlikler-kulupsuz">{{ istatistik.etkinlikler.kulupsuz }}</dd>
+        {% endif %}
+      </dl>
+    </article>
+    {% endfor %}
+  </div>
+</section>
