@@ -403,6 +403,33 @@ nav {
   overflow-wrap: anywhere;
 }
 
+.kulup-alani {
+  overflow-wrap: anywhere;
+}
+
+.kulup-yonetimi form {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.kulup-yonetimi textarea {
+  resize: vertical;
+}
+
+.kulup-silme {
+  margin-top: 1rem;
+}
+
+.kulup-silme input[type="checkbox"] {
+  width: auto;
+}
+
+.kulup-silme button {
+  background: #9b2c2c;
+  border-color: #9b2c2c;
+}
+
 .gorunum-baglantilari {
   display: flex;
   flex-wrap: wrap;

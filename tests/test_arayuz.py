@@ -193,7 +193,7 @@ def test_oturumlu_ana_sayfa_ve_ayri_kullanici_rol_gorunumu(
 def test_hazir_olmayan_alanlar_sade_kartlarda_acikca_belirtilir(
     istemci: FlaskClient, ornek_ogrenci: int
 ) -> None:
-    """Etkinlik kartı gerçek listeyi açar; kalan üç alan hazır değil bilgisini korur."""
+    """Etkinlik ve kulüp kartları gerçek listeleri açar."""
     with istemci.session_transaction() as oturum:
         oturum["kullanici_id"] = ornek_ogrenci
     html = istemci.get("/").get_data(as_text=True)
@@ -206,7 +206,8 @@ def test_hazir_olmayan_alanlar_sade_kartlarda_acikca_belirtilir(
         "Öğrenci önerileri",
     ]
     assert 'href="/etkinlikler">Etkinlikleri görüntüle</a>' in kartlar[0]
-    for kart in kartlar[1:]:
+    assert 'href="/kulupler">Kulüpleri görüntüle</a>' in kartlar[1]
+    for kart in kartlar[2:]:
         assert "Henüz kullanıma açılmadı." in kart
         assert "<a " not in kart
         assert "<button" not in kart

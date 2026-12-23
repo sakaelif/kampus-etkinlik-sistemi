@@ -8,6 +8,7 @@ from moduller.etkinlik import etkinlik
 from moduller.etkinlik_durum import etkinlik_durum
 from moduller.etkinlik_goruntuleme import etkinlik_goruntuleme
 from moduller.kullanici import kullanici
+from moduller.kulup import kulup
 from moduller.yonetici import yonetici
 
 
@@ -20,3 +21,4 @@ def blueprintleri_kaydet(app: Flask) -> None:
     app.register_blueprint(etkinlik_durum)
     app.register_blueprint(degisim)
     app.register_blueprint(etkinlik_goruntuleme)
+    app.register_blueprint(kulup)

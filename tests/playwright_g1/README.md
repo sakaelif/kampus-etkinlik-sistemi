@@ -22,3 +22,23 @@ Koşucu her senaryo için geçici SQLite dosyası ve yerel Flask sunucusu oluşt
 `b3_kabul.py` alt koşucusunu doğrudan yalnız izole test sunucusu için kullanın. `ornek_veri.py` sahte veri hazırlayıcısıdır. Gerçek uygulama veya mevcut veri içeren container için çalıştırılmamalıdır.
 
 Ortak Playwright bağımlılığı ve GitHub Actions kurulumu ekip onayıyla yapılacaktır.
+
+## B4 kulüp yönetimi kabulü
+
+Projeye ait Python ortamıyla, repo dışında yeni bir çıktı dizini belirterek çalıştırın.
+
+```powershell
+.\.venv\Scripts\python.exe tests/playwright_g1/b4_yerel_kontrol.py --output C:\Temp\b4-kabul --channel msedge
+```
+
+```bash
+.venv/bin/python tests/playwright_g1/b4_yerel_kontrol.py --output /tmp/b4-kabul
+```
+
+Playwright ayrı bir ortamdaysa `--browser-python` ile yorumlayıcıyı belirtin.
+Koşucu geçici SQLite veritabanı, örnek kullanıcılar ve yerel HTTP sunucusu kurar.
+1366, 768, 375 ve 320 px genişliklerde öğrenci görünümü, yönetici erişimi,
+ekleme, tekrar eden ad, required alanlar, düzenleme, onaylı silme ve ilişkili
+kulübün korunması gerçek form etkileşimleriyle doğrulanır. Her genişlikte
+ekran görüntüleri alınır; sonuçta SQLite bütünlüğü ve başlangıç dökümü karşılaştırılır.
+`b4_kabul.py` yalnız izole test sunucusuna karşı doğrudan çalıştırılmalıdır.

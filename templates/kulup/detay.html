@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block baslik %}{{ kulup.ad }} | Kampüs Etkinlik Sistemi{% endblock %}
+{% block icerik %}
+<section class="kulup-alani">
+  <p><a href="{{ url_for('kulup.liste') }}">Kulüplere dön</a></p>
+  <h1>{{ kulup.ad }}</h1>
+  <p>{{ kulup.aciklama }}</p>
+  {% for baslik, etkinlikler in [('Yaklaşan ve devam eden etkinlikler', aktifler), ('Geçmiş etkinlikler', gecmisler)] %}
+  <section aria-labelledby="etkinlikler-{{ loop.index }}">
+    <h2 id="etkinlikler-{{ loop.index }}">{{ baslik }}</h2>
+    {% if etkinlikler %}
+    <div class="etkinlik-kartlari">
+      {% for etkinlik in etkinlikler %}
+      <article class="kart">
+        <h3>{{ etkinlik.baslik }}</h3>
+        <p>{{ etkinlik.kategori_adi }} · {{ etkinlik.konum }}</p>
+        <dl class="yayin-bilgileri">
+          <dt>Başlangıç</dt>
+          <dd><time datetime="{{ etkinlik.baslangic.isoformat() }}">{{ etkinlik.baslangic.strftime('%d.%m.%Y %H:%M') }}</time></dd>
+          <dt>Bitiş</dt>
+          <dd><time datetime="{{ etkinlik.bitis.isoformat() }}">{{ etkinlik.bitis.strftime('%d.%m.%Y %H:%M') }}</time></dd>
+        </dl>
+        <p class="yayin-saat-notu">Saatler Türkiye saatidir.</p>
+        <p><a href="{{ url_for('etkinlik_goruntuleme.detay', etkinlik_id=etkinlik.id) }}">Etkinlik detayını görüntüle</a></p>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p role="status">Bu bölümde etkinlik bulunmuyor.</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+</section>
+{% endblock %}

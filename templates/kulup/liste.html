@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block baslik %}Kulüpler | Kampüs Etkinlik Sistemi{% endblock %}
+{% block icerik %}
+<section class="kulup-alani">
+  <h1>Kulüpler</h1>
+  {% if kulupler %}
+  <div class="etkinlik-kartlari">
+    {% for kulup in kulupler %}
+    <article class="kart">
+      <h2>{{ kulup.ad }}</h2>
+      <p>{{ kulup.aciklama }}</p>
+      <a href="{{ url_for('kulup.detay', kulup_id=kulup.id) }}">Kulüp detayını görüntüle</a>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p role="status">Henüz kayıtlı kulüp bulunmuyor.</p>
+  {% endif %}
+</section>
+{% endblock %}
