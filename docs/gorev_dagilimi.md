@@ -62,6 +62,12 @@ Teknik belgede açık kalan kararlar kesinleşmeden ilgili davranışlar değiş
 - Yönetici paneli: öğrenci listesi, genel sorumlu yetkisi verme/kaldırma, diğer yönetici ekranlarına bağlantılar; etkinlik, kategori, kullanıcı, kulüp, başvuru, onaylı katılım, yoklama ve öneri istatistikleri.
 - Ana sayfa, ortak base.html, CSS, role göre navigasyon, mobil görünüm ve işlem mesajları. Diğer geliştiricilerle ortak görünüm sözleşmesini paylaş.
 
+G1 planlama notu: B5 (feature/yonetici-istatistikleri), istatistik ve ortak
+arayüzün yanı sıra önceki E1 entegrasyon ve E2 son kalite kontrol görevlerini
+kapsayan son planlı geliştirme branch'idir. Bu kontroller C13 ve C14 olarak
+B5 içinde yürütülür. Gerektiğinde ileride gerçek bir hata için düzeltme
+branch'i açılabilir. G1, G2 ve G3 görev sahipliği korunur.
+
 #### FOG birincil takip sorumluluğu
 
 - FOG-01: Arayüz kullanıcı dostu ve anlaşılırdır.

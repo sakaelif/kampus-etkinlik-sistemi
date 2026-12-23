@@ -14,6 +14,7 @@ from flask import (
 from werkzeug.wrappers import Response
 
 from guvenlik import erisim_kontrolu, guncel_kullanici
+from moduller.istatistik import istatistikleri_oku
 from veritabani import veritabani_baglantisi
 
 yonetici = Blueprint("yonetici", __name__)
@@ -21,13 +22,12 @@ yonetici = Blueprint("yonetici", __name__)
 
 @yonetici.get("/yonetici")
 def panel() -> Response | str:
-    """Yalnızca güncel yönetici rolüne sahip kullanıcıya öğrenci listesini sunar."""
-    kullanici = guncel_kullanici()
-    yanit = erisim_kontrolu(kullanici, roller=("yonetici",))
-    if yanit is not None:
-        return yanit
-
+    """Yalnız güncel yöneticiye öğrenci listesi ve sistem istatistiklerini sunar."""
     with veritabani_baglantisi(current_app.config["VERITABANI"]) as baglanti:
+        baglanti.execute("BEGIN")
+        yanit = erisim_kontrolu(guncel_kullanici(baglanti), roller=("yonetici",))
+        if yanit is not None:
+            return yanit
         ogrenciler = baglanti.execute(
             """
             SELECT id, ad_soyad, ogrenci_numarasi, eposta, sorumlu_yetkisi
@@ -36,7 +36,10 @@ def panel() -> Response | str:
             """,
             ("ogrenci",),
         ).fetchall()
-    return render_template("yonetici/panel.html", ogrenciler=ogrenciler)
+        istatistikler = istatistikleri_oku(baglanti)
+    return render_template(
+        "yonetici/panel.html", ogrenciler=ogrenciler, istatistik=istatistikler
+    )
 
 
 @yonetici.post("/yonetici/kullanicilar/<int:kullanici_id>/sorumlu-yap")

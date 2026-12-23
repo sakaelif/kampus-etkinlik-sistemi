@@ -6,10 +6,17 @@
   <p class="etiket">{% if aktif_kullanici.rol == 'yonetici' %}Yönetici hesabı{% else %}Öğrenci hesabı{% endif %}</p>
   <h1>Merhaba, {{ aktif_kullanici.ad_soyad }}</h1>
   {% if aktif_kullanici.rol == 'yonetici' %}
-  <p>Öğrenci hesaplarını ve genel yetki durumlarını yönetici panelinden görüntüleyebilirsiniz.</p>
-  <a class="buton" href="{{ url_for('yonetici.panel') }}">Yönetici paneline git</a>
+  <p>Sistem istatistiklerini, öğrenci hesaplarını, etkinlikleri ve kulüpleri yönetebilirsiniz.</p>
+  <div class="ana-sayfa-islemleri">
+    <a class="buton" href="{{ url_for('yonetici.panel') }}">Yönetici paneline git</a>
+    <a href="{{ url_for('etkinlik.yonetici_liste') }}">Etkinlik yönetimi</a>
+    <a href="{{ url_for('kulup.yonetim') }}">Kulüp yönetimi</a>
+  </div>
   {% else %}
-  <p>Kampüs yaşamına hoş geldiniz. Hesabınızla ilgili yeni alanları buradan takip edebilirsiniz.</p>
+  <p>Kampüs etkinliklerini ve öğrenci kulüplerini keşfedin.</p>
+  {% if aktif_kullanici.sorumlu_yetkisi == 1 %}
+  <a class="buton" href="{{ url_for('etkinlik.sorumlu_panel') }}">Sorumlu paneline git</a>
+  {% endif %}
   {% endif %}
   {% else %}
   <p class="etiket">Kampüste birlikte</p>
@@ -30,6 +37,7 @@
       <p>Kampüsteki buluşmalar ve etkinlik programları.</p>
       {% if aktif_kullanici %}
       <a href="{{ url_for('etkinlik_goruntuleme.liste') }}">Etkinlikleri görüntüle</a>
+      <p><a href="{{ url_for('etkinlik_durum.arsiv') }}">Geçmiş etkinlikler</a></p>
       {% else %}
       <p class="alan-durumu">Etkinlikleri görmek için giriş yapın.</p>
       {% endif %}

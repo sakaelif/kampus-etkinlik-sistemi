@@ -42,3 +42,20 @@ ekleme, tekrar eden ad, required alanlar, düzenleme, onaylı silme ve ilişkili
 kulübün korunması gerçek form etkileşimleriyle doğrulanır. Her genişlikte
 ekran görüntüleri alınır; sonuçta SQLite bütünlüğü ve başlangıç dökümü karşılaştırılır.
 `b4_kabul.py` yalnız izole test sunucusuna karşı doğrudan çalıştırılmalıdır.
+
+## B5 kayıt, yetki ve istatistik kabulü
+
+```powershell
+.\.venv\Scripts\python.exe tests/playwright_g1/b5_yerel_kontrol.py --output C:\Temp\b5-kabul --channel msedge
+```
+
+```bash
+.venv/bin/python tests/playwright_g1/b5_yerel_kontrol.py --output /tmp/b5-kabul
+```
+
+Koşucu dört ekran genişliğinde ayrı öğrenci ve yönetici tarayıcı bağlamları
+kullanır. Geçerli ve hatalı kayıt, iki benzersizlik ihlali, yanlış parola,
+yanlış giriş türü, çıkış, yetki verme/kaldırma, yetkisiz POST ve istatistikler
+gerçek form etkileşimleriyle doğrulanır. Başlangıç kayıtları korunur; dört
+yeni öğrenci kaydı ve parola özetleri ayrıca SQLite üzerinden denetlenir.
+B3 ve B4 koşucuları kendi geçici verileriyle bağımsız çalıştırılmalıdır.

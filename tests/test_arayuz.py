@@ -211,3 +211,23 @@ def test_hazir_olmayan_alanlar_sade_kartlarda_acikca_belirtilir(
         assert "Henüz kullanıma açılmadı." in kart
         assert "<a " not in kart
         assert "<button" not in kart
+
+
+@pytest.mark.parametrize("ornek", ["ornek_ogrenci", "ornek_sorumlu", "ornek_yonetici"])
+def test_ortak_navigasyon_gercek_endpointleri_acar(
+    istemci: FlaskClient, request: pytest.FixtureRequest, ornek: str
+) -> None:
+    """Role göre görünen ortak bağlantıların gerçek GET yanıtlarını doğrular."""
+    with istemci.session_transaction() as oturum:
+        oturum["kullanici_id"] = request.getfixturevalue(ornek)
+    html = istemci.get("/").get_data(as_text=True)
+    menu = html.split('<div class="menu-baglantilari">', 1)[1].split("</div>", 1)[0]
+    yollar = set(re.findall(r'href="([^"]+)"', menu))
+    beklenen = {"/etkinlikler", "/etkinlikler/arsiv", "/kulupler"}
+    if ornek == "ornek_yonetici":
+        beklenen |= {"/yonetici", "/yonetici/etkinlikler"}
+    if ornek == "ornek_sorumlu":
+        beklenen.add("/sorumlu")
+    assert yollar == beklenen
+    for yol in yollar:
+        assert istemci.get(yol).status_code == 200

@@ -12,7 +12,7 @@
     <p>{{ etkinlik.aciklama }}</p>
     <dl class="yayin-bilgileri">
       <dt>Öğrenci kulübü</dt>
-      <dd>{{ etkinlik.kulup_adi or 'Bu etkinlik bir kulübe bağlı değil.' }}</dd>
+      <dd>{% if etkinlik.kulup_id %}<a href="{{ url_for('kulup.detay', kulup_id=etkinlik.kulup_id) }}">{{ etkinlik.kulup_adi }}</a>{% else %}Bu etkinlik bir kulübe bağlı değil.{% endif %}</dd>
       <dt>Konum</dt>
       <dd>{{ etkinlik.konum }}</dd>
       <dt>Başlangıç</dt>
