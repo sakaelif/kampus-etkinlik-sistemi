@@ -2,32 +2,32 @@
 
 Üniversite öğrencilerinin kampüs etkinliklerini, kulüpleri ve katılım
 başvurularını tek noktadan takip edebilmesi için geliştirilen Flask tabanlı web
-uygulamasıdır. Şu anda yalnız ortak uygulama, güvenlik, veritabanı, test,
-Docker ve kalite altyapısı tamamlanmıştır; aşağıdaki işlevler planlanmıştır.
+uygulamasıdır. Öğrenci ve yönetici hesapları, etkinlikler, kulüpler, yönetici
+istatistikleri ve ortak altyapı çalışmaktadır.
 
-## Planlanan temel özellikler
+## Mevcut özellikler
 
 - Öğrenci kaydı ile öğrenci ve yönetici giriş/çıkış işlemleri
 - Rol, kullanıcı yetkilendirmesi ve etkinlik bazlı sorumlu atamaları
 - Etkinliklerin listelenmesi, kategoriye göre filtrelenmesi ve ayrıntılarının
   görüntülenmesi
 - Etkinlik oluşturma, yönetici onayı, geri bildirim ve değişiklik talepleri
-- Etkinliklere katılım başvurusu yapılması, başvurunun iptal edilmesi ve yeniden
-  başvuru
-- Etkinlik kontenjanı ve onaylı katılımcı sayısının güvenli takibi
-- Benzersiz katılım numarası, QR kod ve etkinlik süresinde yoklama
+- Etkinlik kontenjanı, onaylı katılım sayısı ve kalan yerin görüntülenmesi
 - Öğrenci kulüplerinin, kulüp faaliyetlerinin ve etkinliklerinin görüntülenmesi
 - Yönetici panelinden etkinliklerin eklenmesi, düzenlenmesi ve silinmesi
 - Yönetici panelinden kulüplerin eklenmesi, düzenlenmesi ve silinmesi
-- Etkinlik katılımcılarının ve katılım başvurularının yönetilmesi
-- Öğrenci etkinlik önerileri ve yönetici değerlendirmesi
 - Etkinlik, kategori, başvuru, katılımcı, kullanıcı, kulüp, yoklama ve öneri
   istatistiklerinin görüntülenmesi
-- Mobil uyumlu 16 içerik sayfası
+- G1'in mobil uyumlu içerik sayfaları ve ortak navigasyon
 
-Bu özellikler henüz geliştirilmemiştir. Ayrıntılı kurallar, veri modeli ve
-planlanan route'lar için [ortak sistem tasarımına](docs/ortak_sistem_tasarimi.md)
-bakın.
+Öğrenci etkinlikleri ve kulüpleri görüntüler. Yönetici sistem kayıtlarını
+yönetir ve istatistikleri görür. Genel etkinlik sorumlusu, yetkisi yönetici
+tarafından açılmış bir öğrencidir; etkinlik bazlı atamalar ayrıca denetlenir.
+
+Katılım başvurusu, QR/kamera, yoklama ve öğrenci önerisi işlemleri G3
+entegrasyonunu beklemektedir. İlgili tabloların kayıtları istatistiklerde
+gerçek sorgularla sayılır. Ayrıntılı kurallar, veri modeli ve planlanan
+route'lar için [ortak sistem tasarımına](docs/ortak_sistem_tasarimi.md) bakın.
 
 ## Teknolojiler ve tamamlanan altyapı
 
@@ -130,6 +130,9 @@ veritabanını silmek veya sıfırlamak güvenli bir güncelleme yöntemi değil
 
 ## Docker ile development ve production
 
+Docker günlük yerel Flask geliştirmesinde zorunlu değildir. Linux
+uyumluluğu, izole doğrulama ve dağıtım hazırlığında kullanılabilir.
+
 `.env` hazırlandıktan sonra Compose development ortamı:
 
 ```powershell
@@ -148,7 +151,7 @@ sildiği için gerçek proje verisinde kullanılmamalıdır. Testler gerçek vol
 yerine geçici veritabanları kullanır:
 
 ```powershell
-docker compose run --rm uygulama python -m pytest -v
+docker compose run --rm -e APP_ENV=testing uygulama python -m pytest -v
 ```
 
 Dockerfile'ın varsayılan production komutu root olmayan kullanıcıyla Waitress
@@ -168,6 +171,7 @@ koda veya komut satırı değerine yazılmaz. Eksik, kısa veya örnek `SECRET_K
 ile production başlangıcı bilinçli olarak reddedilir. Production oturum çerezi
 `Secure` olduğu için gerçek kullanım HTTPS gerektirir; yukarıdaki yerel HTTP
 çağrısı yalnız ana sayfa smoke testidir ve güvenli production dağıtımı değildir.
+Ubuntu Server, gerçek domain ve HTTPS yayını henüz gerçekleştirilmemiştir.
 Gerçek `.env`, yerel SQLite dosyaları, `.venv` ve `ders_notlari/` imaja
 kopyalanmaz.
 
@@ -189,6 +193,26 @@ GitHub Actions, push ve pull request'lerde Python 3.14 ile bağımlılık kurulu
 `pip check`, pytest, satır/dal kapsamı, Ruff, Ruff format, mypy strict ve Docker
 build adımlarını çalıştıracak şekilde yapılandırılmıştır. Uzak iş akışı ancak
 commit/push sonrasında gerçekten çalışmış sayılır.
+
+## Playwright tarayıcı testleri
+
+G1 kabul koşucuları bağımsız geçici SQLite ve Flask sunucusu kullanır.
+Playwright ortak uygulama bağımlılığına eklenmemiştir. Test ortamında
+kurmak için:
+
+```powershell
+python -m pip install playwright
+python -m playwright install chromium
+python tests/playwright_g1/yerel_kontrol.py --output C:\Temp\b3-kabul
+python tests/playwright_g1/b4_yerel_kontrol.py --output C:\Temp\b4-kabul
+```
+
+Linux'ta repo dışındaki yeni bir çıktı dizini (örneğin `/tmp/b3-kabul`)
+kullanın. Kurulu Microsoft Edge için `--channel msedge` seçilebilir.
+Playwright ayrı Python ortamındaysa `--browser-python` seçeneğini kullanın.
+Senaryoları ve kullanım ayrıntılarını
+[Playwright kılavuzunda](tests/playwright_g1/README.md) bulabilirsiniz.
+Ortak CI'ya Playwright ekleme kararı ekip onayını beklemektedir.
 
 ## Ortak geliştirme standartları
 

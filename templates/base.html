@@ -13,6 +13,7 @@
       {% if aktif_kullanici %}
       <div class="menu-baglantilari">
         <a href="{{ url_for('etkinlik_goruntuleme.liste') }}">Etkinlikler</a>
+        <a href="{{ url_for('etkinlik_durum.arsiv') }}">Etkinlik arşivi</a>
         <a href="{{ url_for('kulup.liste') }}">Kulüpler</a>
         {% if aktif_kullanici.rol == 'yonetici' %}
         <a href="{{ url_for('yonetici.panel') }}">Yönetici paneli</a>

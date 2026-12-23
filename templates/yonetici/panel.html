@@ -5,7 +5,11 @@
 {% block icerik %}
 <section class="yonetici-paneli" aria-labelledby="panel-basligi">
   <h1 id="panel-basligi">Yönetici paneli</h1>
-  <p><a class="buton" href="{{ url_for('kulup.yonetim') }}">Kulüp Yönetimi</a></p>
+  <div class="ana-sayfa-islemleri">
+    <a class="buton" href="{{ url_for('kulup.yonetim') }}">Kulüp Yönetimi</a>
+    <a class="buton" href="{{ url_for('etkinlik.yonetici_liste') }}">Etkinlik Yönetimi</a>
+    <a href="#ogrenci-listesi-basligi">Öğrenci listesine git</a>
+  </div>
   <p>Öğrenci hesaplarını görüntüleyin, genel etkinlik sorumlusu yetkilerini yönetin.</p>
 
   {% include "yonetici/_istatistikler.html" %}
