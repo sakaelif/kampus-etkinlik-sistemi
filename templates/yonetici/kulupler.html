@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block baslik %}Kulüp yönetimi | Kampüs Etkinlik Sistemi{% endblock %}
+{% block icerik %}
+<section class="kulup-alani kulup-yonetimi">
+  <p><a href="{{ url_for('yonetici.panel') }}">Yönetici paneline dön</a></p>
+  <h1>Kulüp yönetimi</h1>
+  {% if hata %}
+  <p class="mesaj mesaj--hata" role="alert">{{ hata }}</p>
+  {% endif %}
+  <section aria-labelledby="ekleme-basligi">
+    <h2 id="ekleme-basligi">Kulüp ekle</h2>
+    <form method="post" action="{{ url_for('kulup.ekle') }}">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <label for="yeni-ad">Kulüp adı</label>
+      <input id="yeni-ad" name="ad" required>
+      <label for="yeni-aciklama">Açıklama</label>
+      <textarea id="yeni-aciklama" name="aciklama" rows="3" required></textarea>
+      <button type="submit">Kulüp ekle</button>
+    </form>
+  </section>
+  <section aria-labelledby="kulup-listesi">
+    <h2 id="kulup-listesi">Kayıtlı kulüpler</h2>
+    {% if kulupler %}
+    <div class="etkinlik-kartlari">
+      {% for kulup in kulupler %}
+      <article class="kart">
+        <h3>{{ kulup.ad }}</h3>
+        <p>{{ kulup.aciklama }}</p>
+        <form method="post" action="{{ url_for('kulup.duzenle', kulup_id=kulup.id) }}">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <label for="ad-{{ kulup.id }}">Kulüp adı</label>
+          <input id="ad-{{ kulup.id }}" name="ad" value="{{ kulup.ad }}" required>
+          <label for="aciklama-{{ kulup.id }}">Açıklama</label>
+          <textarea id="aciklama-{{ kulup.id }}" name="aciklama" rows="3" required>{{ kulup.aciklama }}</textarea>
+          <button type="submit">Düzenle</button>
+        </form>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p role="status">Henüz kayıtlı kulüp bulunmuyor.</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

@@ -148,3 +148,163 @@ def test_kulup_yayinlari(
     assert "Salon" in html
     assert 'href="/etkinlikler/1"' in html
     assert _durum(test_veritabani) == once
+
+
+@pytest.fixture
+def yonetici_istemcisi(istemci: FlaskClient, ornek_yonetici: int) -> FlaskClient:
+    """Geçerli yönetici oturumu ve CSRF tokenı sağlar."""
+    _oturum(istemci, ornek_yonetici)
+    return istemci
+
+
+def _gonder(istemci: FlaskClient, yol: str, **alanlar: str) -> int:
+    return istemci.post(
+        yol, data={"_csrf_token": "kulup-test-token", **alanlar}
+    ).status_code
+
+
+def test_kulup_ekle_duzenle(
+    yonetici_istemcisi: FlaskClient, test_veritabani: Path, kulup_etkinlikleri: None
+) -> None:
+    """Ekleme, aynı adı koruma, düzenleme ve etkinlik ilişkilerini doğrular."""
+    istemci = yonetici_istemcisi
+    assert istemci.get("/yonetici/kulupler").status_code == 200
+    assert 'href="/yonetici/kulupler"' in istemci.get("/yonetici").get_data(
+        as_text=True
+    )
+    with veritabani_baglantisi(test_veritabani) as db:
+        etkinlikler = db.execute("SELECT * FROM etkinlikler").fetchall()
+    assert (
+        _gonder(istemci, "/yonetici/kulupler/ekle", ad="  Yeni  ", aciklama="  Metin  ")
+        == 302
+    )
+    assert "Kulüp eklendi." in istemci.get("/yonetici/kulupler").get_data(as_text=True)
+    assert (
+        _gonder(
+            istemci, "/yonetici/kulupler/1/duzenle", ad="Z Kulübü", aciklama="Güncel"
+        )
+        == 302
+    )
+    assert (
+        _gonder(
+            istemci, "/yonetici/kulupler/1/duzenle", ad="Yeni ad", aciklama="<script>"
+        )
+        == 302
+    )
+    html = istemci.get("/yonetici/kulupler").get_data(as_text=True)
+    assert "Kulüp güncellendi." in html
+    assert "&lt;script&gt;" in html
+    assert "<script>" not in html
+    with veritabani_baglantisi(test_veritabani) as db:
+        assert tuple(
+            db.execute("SELECT ad, aciklama FROM kulupler WHERE id=3").fetchone()
+        ) == ("Yeni", "Metin")
+        assert tuple(
+            db.execute("SELECT ad, aciklama FROM kulupler WHERE id=1").fetchone()
+        ) == ("Yeni ad", "<script>")
+        assert db.execute("SELECT * FROM etkinlikler").fetchall() == etkinlikler
+
+
+@pytest.mark.parametrize("yol", ["ekle", "1/duzenle"])
+@pytest.mark.parametrize(
+    "alanlar",
+    [
+        {"ad": "Yeni"},
+        {"aciklama": "Metin"},
+        {"ad": "  ", "aciklama": "Metin"},
+        {"ad": "Yeni", "aciklama": "  "},
+        {"ad": "A Kulübü", "aciklama": "Metin"},
+    ],
+)
+def test_kulup_gecersiz_form(
+    yonetici_istemcisi: FlaskClient,
+    test_veritabani: Path,
+    kulupler: None,
+    yol: str,
+    alanlar: dict[str, str],
+) -> None:
+    """Geçersiz ve tekrar eden değerler hiçbir kaydı değiştirmez."""
+    once = _durum(test_veritabani)
+    assert _gonder(yonetici_istemcisi, f"/yonetici/kulupler/{yol}", **alanlar) == 400
+    assert _durum(test_veritabani) == once
+
+
+@pytest.mark.parametrize("kimlik", ["0", "-1", "999", "9223372036854775808", "abc"])
+def test_duzenle_gecersiz_id(
+    yonetici_istemcisi: FlaskClient, test_veritabani: Path, kulupler: None, kimlik: str
+) -> None:
+    """Geçersiz hedefler 404 döndürür."""
+    once = _durum(test_veritabani)
+    assert (
+        _gonder(
+            yonetici_istemcisi,
+            f"/yonetici/kulupler/{kimlik}/duzenle",
+            ad="Yeni",
+            aciklama="Metin",
+        )
+        == 404
+    )
+    assert _durum(test_veritabani) == once
+
+
+@pytest.mark.parametrize("rol", [None, "ornek_ogrenci", "ornek_sorumlu"])
+def test_yonetim_yetkisi(
+    istemci: FlaskClient,
+    request: pytest.FixtureRequest,
+    test_veritabani: Path,
+    kulupler: None,
+    rol: str | None,
+) -> None:
+    """Anonim ve yönetici olmayan oturumlar doğrudan POST ile de yazamaz."""
+    _oturum(istemci, request.getfixturevalue(rol) if rol else None)
+    once = _durum(test_veritabani)
+    kod = 403 if rol else 302
+    assert istemci.get("/yonetici/kulupler").status_code == kod
+    for yol in ("ekle", "1/duzenle"):
+        assert (
+            _gonder(istemci, f"/yonetici/kulupler/{yol}", ad="Yeni", aciklama="Metin")
+            == kod
+        )
+    assert _durum(test_veritabani) == once
+
+
+@pytest.mark.parametrize("token", [None, "yanlis"])
+@pytest.mark.parametrize("yol", ["ekle", "1/duzenle"])
+def test_yonetim_csrf(
+    yonetici_istemcisi: FlaskClient,
+    test_veritabani: Path,
+    kulupler: None,
+    token: str | None,
+    yol: str,
+) -> None:
+    """Eksik veya yanlış CSRF tokenı yazmadan önce reddedilir."""
+    once = _durum(test_veritabani)
+    veri = {"ad": "Yeni", "aciklama": "Metin"}
+    if token is not None:
+        veri["_csrf_token"] = token
+    assert (
+        yonetici_istemcisi.post(f"/yonetici/kulupler/{yol}", data=veri).status_code
+        == 400
+    )
+    assert _durum(test_veritabani) == once
+
+
+def test_kulup_sql_ve_benzersizlik(
+    yonetici_istemcisi: FlaskClient, test_veritabani: Path, kulupler: None
+) -> None:
+    """SQL metni veri olarak saklanır ve SQLite BINARY eşitliği korunur."""
+    ad = "'); DROP TABLE kulupler; --"
+    for yeni_ad in (ad, "a kulübü", "A KULÜBÜ"):
+        assert (
+            _gonder(
+                yonetici_istemcisi,
+                "/yonetici/kulupler/ekle",
+                ad=yeni_ad,
+                aciklama="Metin",
+            )
+            == 302
+        )
+    with veritabani_baglantisi(test_veritabani) as db:
+        assert db.execute("SELECT count(*) FROM kulupler").fetchone()[0] == 5
+        assert db.execute("SELECT ad FROM kulupler WHERE id=3").fetchone()[0] == ad
+    _durum(test_veritabani)
