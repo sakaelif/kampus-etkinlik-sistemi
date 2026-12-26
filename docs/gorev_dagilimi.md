@@ -30,7 +30,12 @@ Teknik kaynak: [Ortak sistem tasarımı](ortak_sistem_tasarimi.md). Bu belge gö
 
 ## Ortak ekip kararları
 
-Teknik belgede açık kalan kararlar kesinleşmeden ilgili davranışlar değiştirilmez: başvuru onay modeli (mevcut sözleşme yönetici onayı varsayar), üniversite e-postası, e-posta doğrulaması, öğrencilik doğrulaması, parola sıfırlama/değiştirme, Jinja’nın nihai kullanımı, QR kamera JS kütüphanesi ve minimum coverage eşiği. Bunlar yeni zorunlu görevler değildir.
+Teknik belgede açık kalan kararlar arasında başvuru onay modeli (mevcut sözleşme yönetici onayı varsayar), üniversite e-postası, e-posta ve öğrencilik doğrulaması, parola sıfırlama/değiştirme, QR kamera JS kütüphanesi ve minimum coverage eşiği bulunur.
+
+Issue #10 kapsamında Jinja, SQLite, ortak güvenlik ve QR kamera gereksinimi
+korunur. Docker dağıtım ve doğrulamada kullanılabilir. Ortak kalite iş akışı
+mevcut G1 Playwright senaryolarını çalıştırır. G2 etkinlik iş kuralları ve G3
+başvuru, QR/kamera, yoklama ve öneri görevleri kendi sahiplerinde kalır.
 
 ## Görev paketleri
 

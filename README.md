@@ -31,8 +31,10 @@ route'lar için [ortak sistem tasarımına](docs/ortak_sistem_tasarimi.md) bakı
 
 ## Teknolojiler ve tamamlanan altyapı
 
-Python 3.14, Flask, Jinja, SQLite, HTML, CSS, JavaScript, Werkzeug, qrcode,
-pytest, pytest-cov, Ruff, mypy, Docker, Waitress ve GitHub Actions kullanılır.
+Python 3.14, Flask, Jinja, SQLite, HTML, CSS ve Werkzeug uygulamanın temelidir.
+Kalite kontrollerinde pytest, pytest-cov, Ruff, mypy strict, Playwright ve
+GitHub Actions kullanılır. Waitress, Docker üretim komutunun WSGI sunucusudur.
+`qrcode` bağımlılığı G3 QR entegrasyonu için tutulur.
 Tamamlanan altyapı şunlardır:
 
 - `create_app()` uygulama fabrikası, Blueprint paketi ve ortak şablon
@@ -171,7 +173,13 @@ koda veya komut satırı değerine yazılmaz. Eksik, kısa veya örnek `SECRET_K
 ile production başlangıcı bilinçli olarak reddedilir. Production oturum çerezi
 `Secure` olduğu için gerçek kullanım HTTPS gerektirir; yukarıdaki yerel HTTP
 çağrısı yalnız ana sayfa smoke testidir ve güvenli production dağıtımı değildir.
-Ubuntu Server, gerçek domain ve HTTPS yayını henüz gerçekleştirilmemiştir.
+Gerçek yayın için öğretmenin belirttiği Ubuntu Server hedefi 26.04'tür.
+Kurulum sırasında sürümü doğrulayın. Plan, sanal makinede uygun domain ve
+geçerli TLS sertifikasıyla HTTPS yayını içerir. Tarayıcı üzerinden QR kamera
+okuma güvenli bağlantı ve kamera izni gerektirir.
+[Kamera erişimi belgesi](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
+
+Ubuntu Server kurulumu, sanal makine, domain ve gerçek HTTPS yayını bekliyor.
 Gerçek `.env`, yerel SQLite dosyaları, `.venv` ve `ders_notlari/` imaja
 kopyalanmaz.
 
@@ -190,9 +198,10 @@ python -m flask --app app routes
 ```
 
 GitHub Actions, push ve pull request'lerde Python 3.14 ile bağımlılık kurulumu,
-`pip check`, pytest, satır/dal kapsamı, Ruff, Ruff format, mypy strict ve Docker
-build adımlarını çalıştıracak şekilde yapılandırılmıştır. Uzak iş akışı ancak
-commit/push sonrasında gerçekten çalışmış sayılır.
+`pip check`, pytest, satır/dal kapsamı, Ruff, Ruff format, mypy strict, G1
+Playwright kabul testleri ve Docker build adımlarını çalıştırır. Mypy strict
+mevcut tip denetimini sürdürür. Bu değişikliğe ait uzak iş akışı sonucu push
+sonrasında doğrulanır.
 
 ## Playwright tarayıcı testleri
 
@@ -201,7 +210,7 @@ Playwright ortak uygulama bağımlılığına eklenmemiştir. Test ortamında
 kurmak için:
 
 ```powershell
-python -m pip install playwright
+python -m pip install -r requirements-playwright.txt
 python -m playwright install chromium
 python tests/playwright_g1/yerel_kontrol.py --output C:\Temp\b3-kabul
 python tests/playwright_g1/b4_yerel_kontrol.py --output C:\Temp\b4-kabul
@@ -213,7 +222,8 @@ kullanın. Kurulu Microsoft Edge için `--channel msedge` seçilebilir.
 Playwright ayrı Python ortamındaysa `--browser-python` seçeneğini kullanın.
 Senaryoları ve kullanım ayrıntılarını
 [Playwright kılavuzunda](tests/playwright_g1/README.md) bulabilirsiniz.
-Ortak CI'ya Playwright ekleme kararı ekip onayını beklemektedir.
+CI Linux üzerinde headless Chromium ve geçici SQLite ile aynı üç koşucuyu
+çağırır. Codegen, test yazarken isteğe bağlı kayıt aracıdır.
 
 ## Ortak geliştirme standartları
 

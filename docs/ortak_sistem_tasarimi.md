@@ -302,9 +302,10 @@ Planlanan 16 içerik sayfası:
 15. `yonetici/basvurular.html` — Başvuru yönetimi
 16. `yonetici/oneriler.html` — Öneri yönetimi
 
-`base.html` bu sayıya dahil değildir. Bu görevde yalnızca ana sayfa vardır.
-Jinja yalnızca sunucu tarafı HTML üretimidir; tamamen kaldırılması ekip onayına
-açıktır.
+`base.html` planlanan içerik sayfası sayısına dahil değildir. Liste hedef
+ekranları gösterir. Mevcut ana dalda G1 ve G2 ekranları çalışır. G3 başvuru,
+QR/kamera, yoklama ve öneri ekranlarının ana dala entegrasyonu beklenir.
+Sunucu tarafı HTML için mevcut Jinja şablonları korunur.
 
 ## 11. Test, kalite ve Docker
 
@@ -312,6 +313,11 @@ Pytest her test için `tmp_path` üzerinde yeni şema ve bağımsız uygulama ku
 Fixture kullanıcıları gerçek kişisel bilgi içermez. Sınırlar parametrik testlerle
 denetlenir. Ruff'ın mevcut kural aileleri ve karmaşıklık 5 sınırı, mypy strict,
 satır/dal kapsamı korunur.
+
+GitHub Actions push ve pull request olaylarında mevcut kalite adımlarına
+ek olarak G1 tarayıcı koşucularını headless Chromium ile çalıştırır.
+Koşucular geçici SQLite kullanır. Codegen test hazırlamak için isteğe
+bağlıdır. Günlük geliştirme sanal ortamda Flask ve SQLite ile yapılabilir.
 
 Dockerfile Python 3.14 ve root olmayan kullanıcıyla Waitress üretim sunucusunu
 çalıştırır. Compose geliştirmede yalnızca gerekli kaynakları salt okunur bind eder
@@ -400,7 +406,6 @@ bunlar ekip kararı beklediğinden eksiklik değil, açık tasarım kararıdır.
   tasarım yönetici onayını varsayar, fakat bu nihai ekip kararı değildir).
 - Üniversite e-postası zorunluluğu, e-posta ve öğrencilik doğrulaması.
 - Parola sıfırlama ve parola değiştirme akışları.
-- Jinja şablonlarının nihai kullanım kararı.
 - QR kamera okuyucu JavaScript kütüphanesi.
 - Zorunlu minimum coverage yüzdesi.
 
@@ -417,3 +422,8 @@ Compose tüm proje kökünü bağlamaz; gerekli kaynakları salt okunur bağlar 
 korur; `down -v` proje verisini sileceği için kullanılmaz. Üretim imajı geçerli
 SECRET_KEY ile Waitress çalıştırır, debug kapalıdır ve root olmayan kullanıcı
 kullanır.
+
+Gerçek yayın hedefi, öğretmenin belirttiği Ubuntu Server 26.04 sürümü
+doğrulanarak sanal makine, domain ve HTTPS ile kurulacaktır. QR kamera
+okuyucu tarayıcıda güvenli bağlam ve kamera izni gerektirir.
+[Kamera erişimi belgesi](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
