@@ -12,7 +12,12 @@ from ornek_veri import PAROLA
 
 
 def cikis(page: Any, base: str, expect: Any) -> None:
-    """POST çıkışını ve korunan ekranın yeniden giriş istemesini doğrular."""
+    """CSRF reddini, geçerli çıkışı ve sonraki erişim sınırını doğrular."""
+    for veri in ({}, {"_csrf_token": "gecersiz-test-tokeni"}):
+        assert page.request.post(base + "/cikis", form=veri).status == 400
+    sayfa = page.goto(base + "/kulupler")
+    assert sayfa.status == 200
+    expect(page).to_have_url(base + "/kulupler")
     page.get_by_role("button", name="Çıkış yap").click()
     expect(page).to_have_url(base + "/giris")
     page.goto(base + "/kulupler")

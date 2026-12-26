@@ -11,6 +11,7 @@ from ornek_veri import HTML, PAROLA
 
 def ekran_kaydet(page: Any, cikti: Path, genislik: int, ad: str) -> None:
     """Ekran taşmasını doğrular ve yalnız harici çıktı dizinine kaydeder."""
+    page.wait_for_load_state("load")
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     page.screenshot(path=str(cikti / f"{genislik}-{ad}.png"), full_page=True)
 
